@@ -251,7 +251,7 @@ export default {
     },
     "champions": {
         "name": "Pokémon Champions",
-        "dex_slugs": ["champions_reg_mc"],
+        "dex_slugs": ["champions_reg_md"],
         "gen": 9,
         "mega": true,
     }
