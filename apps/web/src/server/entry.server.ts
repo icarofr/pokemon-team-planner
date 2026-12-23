@@ -1,35 +1,18 @@
-import { toHttpApi, toRpc } from "@poketeam/capability";
-import { capabilities, getGameSummary } from "@poketeam/core";
-import * as AlchemyHttp from "alchemy/Http";
+import {
+  getGameSummary,
+  listAllGames,
+  publicWebCapabilities,
+} from "@poketeam/core";
 import { Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
-import { HttpApiBuilder } from "effect/http-api";
-import * as RpcSerialization from "effect/rpc/RpcSerialization";
-import * as RpcServer from "effect/rpc/RpcServer";
 
+import { createPlannerRoutes, rewriteApiRequest } from "./backend.js";
 import { renderPlannerHtml } from "./render.js";
 import { serverCartridgesLayer } from "./seams.js";
 
-const httpProjection = toHttpApi("PokeTeamPlanner", capabilities);
-
-const rpcProjection = toRpc(capabilities);
-
-const apiRoutes = Layer.mergeAll(
-  HttpApiBuilder.layer(httpProjection.api, {
-    openapiPath: "/openapi.json",
-  }).pipe(
-    Layer.provide(httpProjection.layer),
-    Layer.provide(AlchemyHttp.Platform)
-  ),
-  RpcServer.layerHttp({
-    group: rpcProjection.group,
-    path: "/rpc",
-    protocol: "http",
-  }).pipe(
-    Layer.provide(rpcProjection.layer),
-    Layer.provide(RpcSerialization.layerJson)
-  )
-).pipe(Layer.provide(serverCartridgesLayer));
+const apiRoutes = createPlannerRoutes(publicWebCapabilities).pipe(
+  Layer.provide(serverCartridgesLayer)
+);
 
 const apiWebHandler = HttpRouter.toWebHandler(apiRoutes, {
   disableLogger: true,
@@ -100,8 +83,8 @@ const styledShellPage = (options: {
 </html>`;
 
 const openApiDocsHtml = styledShellPage({
-  body: `<p>Every planner capability is projected from one typed Effect Schema contract onto Browser RPC, HTTP/OpenAPI 3.1, CLI, MCP, and Code Mode.</p>
-        <p>Endpoints: <code>GET /openapi.json</code> · <code>POST /rpc</code> · <code>GET /api/*</code></p>
+  body: `<p>Public planning capabilities are projected from one typed Effect Schema contract onto Browser RPC and HTTP/OpenAPI 3.1. Personal web squads stay private on each visitor's device via the browser Team Vault adapter; CLI, MCP, and Code Mode surfaces mount full SQLite/D1 vault CRUD.</p>
+        <p>Endpoints: <code>GET /openapi.json</code> · <code>POST /rpc</code> · <code>POST /api/*</code></p>
         <div class="actions">
           <a class="btn btn-primary" href="/openapi.json">OpenAPI 3.1 JSON</a>
           <a class="btn btn-secondary" href="/">Back to Planner</a>
@@ -119,14 +102,7 @@ export const handlePlannerRequest = Effect.fn("web.handlePlannerRequest")(
     }
 
     if (isApiRoute(url.pathname)) {
-      const normalizedUrl = url.pathname.startsWith("/api/")
-        ? new URL(url.pathname.slice(4) + url.search, url.origin)
-        : url;
-
-      const forwarded =
-        normalizedUrl.href === url.href
-          ? request
-          : new Request(normalizedUrl, request);
+      const forwarded = rewriteApiRequest(request);
 
       return yield* Effect.tryPromise({
         catch: () => new Response("Backend error", { status: 500 }),
@@ -181,12 +157,11 @@ export const handlePlannerRequest = Effect.fn("web.handlePlannerRequest")(
   }
 );
 
-export const prerenderPaths = [
+export const prerenderPaths: readonly string[] = [
   "/",
-  "/plan/sv",
-  "/plan/rse",
-  "/plan/rby",
-] as const;
+  "/docs",
+  ...listAllGames().map((game) => `/plan/${game.slug}`),
+];
 
 export default {
   fetch: (request: Request): Promise<Response> =>

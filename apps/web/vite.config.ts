@@ -5,6 +5,7 @@ import { Predicate, Schema } from "effect";
 import { defineConfig } from "vite";
 
 import { effectUiEntries, effectUiPlugin } from "./effect-ui.js";
+import { websiteBuildPlugin } from "./website-build.js";
 
 type FetchFn = (request: Request) => Promise<Response>;
 
@@ -47,6 +48,7 @@ export default defineConfig({
   plugins: [
     tailwindcss(),
     effectUiPlugin(),
+    websiteBuildPlugin(),
     {
       configureServer: (server) => () => {
         server.middlewares.use((incoming, outgoing, next) => {

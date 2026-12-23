@@ -4,8 +4,10 @@ import { Effect, Layer } from "effect";
 import { runCommand } from "./command.js";
 import { cartridgeServicesLayer } from "./seams.js";
 
-const main = runCommand.pipe(
-  Effect.provide(Layer.mergeAll(cartridgeServicesLayer, NodeServices.layer))
+const runtimeLayer = cartridgeServicesLayer.pipe(
+  Layer.provideMerge(NodeServices.layer)
 );
+
+const main = runCommand.pipe(Effect.provide(runtimeLayer));
 
 NodeRuntime.runMain(main);

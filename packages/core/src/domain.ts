@@ -81,3 +81,5 @@ export type {
 export { decodeTeamHash, encodeTeamHash } from "./share-codec.js";
 
 export type { DecodedTeamHash } from "./share-codec.js";
+
+export { validateTeamForGame } from "./validation.js";

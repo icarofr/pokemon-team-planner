@@ -2,6 +2,7 @@ import { Effect, Layer, Schema } from "effect";
 import { Command } from "effect/ui";
 
 import { PlannerRpc } from "../rpc.js";
+import { browserVaultLayer } from "../vault-layer.js";
 import { DeleteSavedTeamCmd } from "./delete-saved-team-command.js";
 import { LoadVaultCmd } from "./load-vault-command.js";
 import { PlannerMessage } from "./message.js";
@@ -75,8 +76,10 @@ export const CopyShareUrlCmd = Command.make(
 );
 
 export const plannerCommandsLayer = Layer.mergeAll(
-  RandomizeTeamCmd.layer,
-  LoadVaultCmd.layer,
-  SaveTeamCmd.layer,
-  DeleteSavedTeamCmd.layer
-).pipe(Layer.provide(PlannerRpc.layer));
+  RandomizeTeamCmd.layer.pipe(Layer.provide(PlannerRpc.layer)),
+  Layer.mergeAll(
+    LoadVaultCmd.layer,
+    SaveTeamCmd.layer,
+    DeleteSavedTeamCmd.layer
+  ).pipe(Layer.provide(browserVaultLayer))
+);

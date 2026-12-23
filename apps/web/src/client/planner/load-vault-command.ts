@@ -1,7 +1,7 @@
+import { TeamVault } from "@poketeam/core/ports";
 import { Effect, Schema } from "effect";
 import { Command } from "effect/ui";
 
-import { PlannerRpc } from "../rpc.js";
 import { PlannerMessage } from "./message.js";
 
 export class LoadVaultCmd extends Command.Service<LoadVaultCmd>()(
@@ -16,14 +16,14 @@ export class LoadVaultCmd extends Command.Service<LoadVaultCmd>()(
 ) {
   static readonly layer = this.toLayer(
     Effect.gen(function* makeLoadVault() {
-      const rpc = yield* PlannerRpc;
+      const vault = yield* TeamVault;
 
       return ({ game }) =>
-        rpc.listSavedTeams(game === undefined ? {} : { game }).pipe(
+        vault.list(game).pipe(
           Effect.match({
             onFailure: (error) =>
               PlannerMessage.FailedLoadVault({ message: String(error) }),
-            onSuccess: ({ teams }) => PlannerMessage.LoadedVault({ teams }),
+            onSuccess: (teams) => PlannerMessage.LoadedVault({ teams }),
           })
         );
     })

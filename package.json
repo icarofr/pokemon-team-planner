@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter @poketeam/web dev",
+    "start": "pnpm --filter @poketeam/web start",
     "build": "turbo run build",
     "check": "varlock load && turbo run typecheck typecheck-scripts --summarize && ultracite check && oxfmt --check .",
     "cli": "turbo run build --filter=@poketeam/cli && node apps/cli/dist/cli.js",

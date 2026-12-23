@@ -376,7 +376,7 @@ export const getFlagContract = defineContract("getFlag", {
   output: GetFlagOutput,
 });
 
-export const browserRpcContracts = [
+export const publicWebContracts = [
   listGamesContract,
   listDexContract,
   getPokemonContract,
@@ -384,13 +384,11 @@ export const browserRpcContracts = [
   randomizeTeamContract,
   encodeTeamUrlContract,
   decodeTeamUrlContract,
-  saveTeamContract,
-  getSavedTeamContract,
-  listSavedTeamsContract,
-  deleteSavedTeamContract,
   listFlagsContract,
   getFlagContract,
 ] as const;
+
+export const browserRpcContracts = publicWebContracts;
 
 export const readOnlyContracts = [
   listGamesContract,

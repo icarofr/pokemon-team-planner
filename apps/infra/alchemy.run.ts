@@ -6,7 +6,7 @@ import { Website } from "../web/src/website.js";
 import {
   eventsArchiveBucket,
   flagsKvNamespace,
-  teamVaultKv,
+  teamVaultDatabase,
 } from "./src/seams.js";
 
 export default Alchemy.Stack(
@@ -18,7 +18,7 @@ export default Alchemy.Stack(
     }),
   },
   Effect.gen(function* declarePokeTeamStack() {
-    const vaultKv = yield* teamVaultKv();
+    const vaultDb = yield* teamVaultDatabase();
     const eventsBucket = yield* eventsArchiveBucket();
     const flagsKv = yield* flagsKvNamespace();
     const website = yield* Website;
@@ -26,7 +26,7 @@ export default Alchemy.Stack(
     return {
       eventsBucketName: eventsBucket.bucketName,
       flagsNamespaceId: flagsKv.namespaceId,
-      vaultNamespaceId: vaultKv.namespaceId,
+      vaultDatabaseId: vaultDb.databaseId,
       websiteUrl: website.url,
     };
   })

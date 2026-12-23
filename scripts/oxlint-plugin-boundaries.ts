@@ -36,10 +36,13 @@ const HAND_ROLLED_SURFACE_CALLS = new Map<string, ReadonlySet<string>>([
 const ALLOWED_BROWSER_WORKSPACE_IMPORTS = new Set([
   "@poketeam/core/contracts",
   "@poketeam/core/domain",
+  "@poketeam/core/ports",
+  "@poketeam/core/team-vault-off",
   "@poketeam/capability/rpc-group",
   "@poketeam/capability/web-mcp",
   "@poketeam/motion",
   "@poketeam/motion/effect-ui",
+  "@poketeam/team-vault/browser",
 ]);
 
 const FORBIDDEN_CORE_IMPORTS = new Set([

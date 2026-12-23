@@ -121,7 +121,9 @@ export const vaultDrawerView = (h: PlannerHtml, model: PlannerModelValue) => {
                   .children("Team Vault"),
                 h.p
                   .class("text-xs text-muted-foreground")
-                  .children("Save, load, and manage squads for this game")
+                  .children(
+                    "Saved privately on this device · share any squad via URL"
+                  )
               ),
               h.button
                 .attr("type", "button")

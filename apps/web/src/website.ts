@@ -6,7 +6,14 @@ export class Website extends Cloudflare.Website.Vite<Website>()(
   Effect.succeed({
     assets: {
       htmlHandling: "drop-trailing-slash",
-      runWorkerFirst: ["/rpc", "/rpc/*", "/api/*", "/openapi.json", "/docs"],
+      runWorkerFirst: [
+        "/rpc",
+        "/rpc/*",
+        "/api/*",
+        "/openapi.json",
+        "/docs",
+        "/docs/",
+      ],
     },
     main: "src/server/entry.server.ts",
     rootDir: "../web",

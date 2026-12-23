@@ -7,7 +7,6 @@ import {
   getDexSectionsForGame,
   getGameSummary,
   getPokemonForGame,
-  getPokemonMapForGame,
   listAllGames,
 } from "./catalog.js";
 import {
@@ -38,6 +37,7 @@ import {
 } from "./schema.js";
 import { decodeTeamHash, encodeTeamHash } from "./share-codec.js";
 import { TeamVault } from "./team-vault-port.js";
+import { validateTeamForGame } from "./validation.js";
 
 const unknownGame = (game: string) =>
   new UnknownGameError({
@@ -243,29 +243,7 @@ export const decodeTeamUrl = implement(
 export const saveTeam = implement(
   saveTeamContract,
   Effect.fn("planner.saveTeam")(function* saveTeamHandler(input) {
-    const game = getGameSummary(input.game);
-    const dexMap = getPokemonMapForGame(input.game);
-
-    if (game === undefined || dexMap === undefined) {
-      return yield* Effect.fail(unknownGame(input.game));
-    }
-
-    if (input.members.length > 6) {
-      return yield* Effect.fail(
-        new InvalidTeamError({
-          reason: `A team can hold at most 6 Pokémon, received ${input.members.length}.`,
-        })
-      );
-    }
-
-    for (const member of input.members) {
-      if (!dexMap.has(member.slug)) {
-        return yield* Effect.fail(
-          new UnknownPokemonError({ game: game.slug, slug: member.slug })
-        );
-      }
-    }
-
+    const game = yield* validateTeamForGame(input.game, input.members);
     const vault = yield* TeamVault;
 
     const saved = yield* vault.save({
@@ -367,6 +345,18 @@ export const capabilities = [
   getSavedTeam,
   listSavedTeams,
   deleteSavedTeam,
+  listFlags,
+  getFlag,
+] as const;
+
+export const publicWebCapabilities = [
+  listGames,
+  listDex,
+  getPokemon,
+  analyzeTeam,
+  randomizeTeam,
+  encodeTeamUrl,
+  decodeTeamUrl,
   listFlags,
   getFlag,
 ] as const;

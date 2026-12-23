@@ -1,7 +1,7 @@
+import { TeamVault } from "@poketeam/core/ports";
 import { Effect, Schema } from "effect";
 import { Command } from "effect/ui";
 
-import { PlannerRpc } from "../rpc.js";
 import { PlannerMessage } from "./message.js";
 
 export class DeleteSavedTeamCmd extends Command.Service<DeleteSavedTeamCmd>()(
@@ -16,10 +16,10 @@ export class DeleteSavedTeamCmd extends Command.Service<DeleteSavedTeamCmd>()(
 ) {
   static readonly layer = this.toLayer(
     Effect.gen(function* makeDeleteSavedTeam() {
-      const rpc = yield* PlannerRpc;
+      const vault = yield* TeamVault;
 
       return ({ id }) =>
-        rpc.deleteSavedTeam({ id }).pipe(
+        vault.delete(id).pipe(
           Effect.match({
             onFailure: (error) =>
               PlannerMessage.DeletedSavedTeamFailed({

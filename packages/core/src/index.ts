@@ -11,6 +11,7 @@ export {
   listFlags,
   listGames,
   listSavedTeams,
+  publicWebCapabilities,
   randomizeTeam,
   readOnlyCapabilities,
   saveTeam,
@@ -29,6 +30,7 @@ export {
   listFlagsContract,
   listGamesContract,
   listSavedTeamsContract,
+  publicWebContracts,
   randomizeTeamContract,
   readOnlyContracts,
   saveTeamContract,
@@ -84,6 +86,7 @@ export {
   UnknownFlagError,
   UnknownGameError,
   UnknownPokemonError,
+  validateTeamForGame,
 } from "./domain.js";
 
 export type {

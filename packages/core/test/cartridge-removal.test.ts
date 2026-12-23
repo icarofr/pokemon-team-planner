@@ -7,8 +7,10 @@ import {
   analyzeTeam,
   getFlag,
   listGames,
+  publicWebCapabilities,
   randomizeTeam,
   saveTeam,
+  validateTeamForGame,
 } from "../src/index.js";
 import { teamVaultOffLayer } from "../src/team-vault-off.js";
 
@@ -53,5 +55,56 @@ describe("Cartridge removal proof (all *-off seams)", () => {
 
         expect(saveError._tag).toBe("TeamVaultUnavailableError");
       }).pipe(Effect.provide(allCartridgesDetachedLayer))
+  );
+
+  it("publicWebCapabilities omits unauthenticated shared server vault capabilities", () => {
+    const names = publicWebCapabilities.map((cap) => cap.contract.name);
+
+    expect(names).toContain("listGames");
+    expect(names).toContain("analyzeTeam");
+    expect(names).toContain("randomizeTeam");
+    expect(names).not.toContain("saveTeam");
+    expect(names).not.toContain("getSavedTeam");
+    expect(names).not.toContain("listSavedTeams");
+    expect(names).not.toContain("deleteSavedTeam");
+  });
+
+  it.effect(
+    "validateTeamForGame enforces game legality and max-6 roster invariant",
+    () =>
+      Effect.gen(function* testValidation() {
+        const valid = yield* validateTeamForGame("sv", [
+          { slug: "sprigatito" },
+          { slug: "fuecoco" },
+        ]);
+
+        expect(valid.slug).toBe("sv");
+
+        const unknownGame = yield* Effect.flip(
+          validateTeamForGame("not_a_real_game", [{ slug: "sprigatito" }])
+        );
+
+        expect(unknownGame._tag).toBe("UnknownGameError");
+
+        const oversized = yield* Effect.flip(
+          validateTeamForGame("sv", [
+            { slug: "sprigatito" },
+            { slug: "fuecoco" },
+            { slug: "quaxly" },
+            { slug: "tinkaton" },
+            { slug: "clodsire" },
+            { slug: "baxcalibur" },
+            { slug: "pikachu" },
+          ])
+        );
+
+        expect(oversized._tag).toBe("InvalidTeamError");
+
+        const illegalMon = yield* Effect.flip(
+          validateTeamForGame("rby", [{ slug: "sprigatito" }])
+        );
+
+        expect(illegalMon._tag).toBe("UnknownPokemonError");
+      })
   );
 });

@@ -8,12 +8,19 @@
         "name": "@effect/language-service",
         "allowedUnstableApis": [
           "@effect/platform-browser/BrowserHttpClient",
+          "@effect/platform-node/NodeHttpServer",
+          "@effect/platform-node/NodeRuntime",
           "@effect/platform-node/NodeServices",
           "@effect/vitest",
+          "effect/FileSystem",
+          "effect/Path",
           "effect/ai/McpProtocol",
           "effect/ai/McpServer",
           "effect/http/FetchHttpClient",
           "effect/http/HttpRouter",
+          "effect/http/HttpServer",
+          "effect/http/HttpServerRequest",
+          "effect/http/HttpServerResponse",
           "effect/http-api/HttpApiBuilder",
           "effect/http-api/HttpApiScalar",
           "effect/rpc/RpcClient",
@@ -47,6 +54,7 @@
     "test/**/*.ts",
     "vite.config.ts",
     "effect-ui.ts",
+    "website-build.ts",
     "vitest.config.ts"
   ]
 }

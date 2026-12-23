@@ -4,6 +4,7 @@
   "private": true,
   "files": [
     "dist",
+    "migrations",
     "src"
   ],
   "type": "module",
@@ -14,6 +15,11 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./browser": {
+      "types": "./src/browser.ts",
+      "import": "./dist/browser.js",
+      "default": "./dist/browser.js"
+    },
     "./memory": {
       "types": "./src/memory.ts",
       "import": "./dist/memory.js",
@@ -23,6 +29,11 @@
       "types": "./src/file.ts",
       "import": "./dist/file.js",
       "default": "./dist/file.js"
+    },
+    "./sqlite": {
+      "types": "./src/sqlite.ts",
+      "import": "./dist/sqlite.js",
+      "default": "./dist/sqlite.js"
     },
     "./cloudflare": {
       "types": "./src/cloudflare.ts",
@@ -54,17 +65,17 @@
   },
   "ratStack": {
     "cartridge": {
-      "job": "Persist, list, load, and delete named Pokémon teams.",
+      "job": "Persist, list, load, and delete named Pokémon teams across private browser storage and durable SQLite/D1 stores.",
       "resources": {
-        "summary": "Cloudflare KV namespace for saved team records",
+        "summary": "Cloudflare D1 database with SQL migrations for server/operator saved team records",
         "sourcePath": "packages/team-vault/src/cloudflare.ts",
-        "exportName": "teamVaultKv"
+        "exportName": "teamVaultDatabase"
       },
       "pullOut": "Switch the app vault seam to @poketeam/core/team-vault-off and remove @poketeam/team-vault.",
       "systems": [
         "team-vault"
       ],
-      "retainedState": "Production retains the KV namespace until an operator exports or deletes saved teams."
+      "retainedState": "Production retains the D1 database (and user browsers retain localStorage teams) until exported or deleted."
     }
   }
 }
