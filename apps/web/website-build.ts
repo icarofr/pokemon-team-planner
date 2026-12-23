@@ -2,7 +2,7 @@ import { NodeServices } from "@effect/platform-node";
 import { Effect, FileSystem, Path, Predicate, Schema } from "effect";
 import type { BuildEnvironment, Plugin, UserConfig, ViteBuilder } from "vite";
 
-const PRERENDER_ORIGIN = "https://poketeam.local";
+const PRERENDER_ORIGIN = "https://pokeplanner.icaro.fr";
 
 const WorkerEntry = Schema.Struct({
   default: Schema.Struct({
