@@ -32,12 +32,17 @@ export const PlannerMessage = UiSchema.TaggedEnum({
   EndedDrag: {},
   EnteredSlotDropTarget: { slotIndex: Schema.Int },
   EnteredTrashDropTarget: {},
+  ExpandedDexSection: {
+    slug: Schema.NonEmptyString,
+    step: Schema.Int,
+  },
   FailedCopyShareLink: {},
   FailedLoadVault: { message: Schema.String },
   FailedRandomize: { message: Schema.String },
   FailedSaveTeam: { message: Schema.String },
   FocusedSearch: {},
   HighlightedMember: { slug: Schema.String },
+  JumpedToDexSection: { slug: Schema.NonEmptyString },
   LeftSlotDropTarget: { slotIndex: Schema.Int },
   LeftTrashDropTarget: {},
   LoadedSavedTeam: {

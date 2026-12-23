@@ -11,6 +11,7 @@ import {
   LoadVaultCmd,
   RandomizeTeamCmd,
   SaveTeamCmd,
+  ScrollToSectionCmd,
   SyncBrowserUrlCmd,
 } from "./command.js";
 import { PlannerMessage } from "./message.js";
@@ -26,7 +27,6 @@ import {
   PlannerProps,
   VaultState,
 } from "./model.js";
-import type { PlannerModelValue } from "./model.js";
 import {
   activeGameSlug,
   assignDexToSlot,
@@ -35,16 +35,13 @@ import {
   swapSlots,
   toggleInList,
 } from "./slots.js";
-
-const toastPatch = (
-  model: PlannerModelValue,
-  toast: string,
-  undoable = false
-) => ({
-  toast,
-  toastId: model.toastId + 1,
-  toastUndoable: undoable,
-});
+import {
+  clearSlotAt,
+  expandSectionLimits,
+  resetFiltersPatch,
+  toastPatch,
+  updateSlotAt,
+} from "./transitions.js";
 
 export const PlannerApp = Html.component({
   message: PlannerMessage,
@@ -84,21 +81,7 @@ export const PlannerApp = Html.component({
       ),
   ],
   update: {
-    ClearedFilters: ($) =>
-      $.evolve({
-        colors: [],
-        evolutionStages: [],
-        excludeTypes: [],
-        experienceGroups: [],
-        generations: [],
-        hms: [],
-        includeMiscForms: false,
-        includeTypes: [],
-        query: "",
-        silhouettes: [],
-        tags: [],
-        versions: [],
-      }),
+    ClearedFilters: ($) => $.evolve(resetFiltersPatch),
     ClearedHighlight: ($) => $.evolve({ highlightedSlug: null }),
     ClearedTeam: ($) => {
       const gameSlug = activeGameSlug($.model);
@@ -176,10 +159,7 @@ export const PlannerApp = Html.component({
     },
     DroppedSlotOnTrash: ($, { slotIndex }) => {
       const gameSlug = activeGameSlug($.model);
-
-      const nextSlots = $.model.slots.map((slot, index) =>
-        index === slotIndex ? null : slot
-      );
+      const nextSlots = clearSlotAt($.model.slots, slotIndex);
 
       const updated = $.evolve({
         ...toastPatch($.model, "Removed from party", true),
@@ -206,6 +186,14 @@ export const PlannerApp = Html.component({
     EnteredSlotDropTarget: ($, { slotIndex }) =>
       $.evolve({ hoverDropSlot: slotIndex }),
     EnteredTrashDropTarget: ($) => $.evolve({ hoverTrash: true }),
+    ExpandedDexSection: ($, { slug, step }) =>
+      $.evolve({
+        dexVisibleLimits: expandSectionLimits(
+          $.model.dexVisibleLimits,
+          slug,
+          step
+        ),
+      }),
     FailedCopyShareLink: ($) =>
       $.evolve(toastPatch($.model, "Clipboard unavailable")),
     FailedLoadVault: ($, { message }) =>
@@ -219,6 +207,8 @@ export const PlannerApp = Html.component({
       }),
     FocusedSearch: ($) => $.set($.model).run(FocusSearchCmd.make({})),
     HighlightedMember: ($, { slug }) => $.evolve({ highlightedSlug: slug }),
+    JumpedToDexSection: ($, { slug }) =>
+      $.set($.model).run(ScrollToSectionCmd.make({ slug })),
     LeftSlotDropTarget: ($, { slotIndex }) =>
       $.model.hoverDropSlot === slotIndex
         ? $.evolve({ hoverDropSlot: null })
@@ -229,13 +219,17 @@ export const PlannerApp = Html.component({
 
       return $.evolve({
         ...toastPatch($.model, `Loaded "${title}"`, true),
+        dexVisibleLimits: {},
         mode: PlannerPageMode.TeamPlanner({ gameSlug }),
         openTeraSlot: null,
         previousSlots: $.model.slots,
         slots: nextSlots,
         vaultOpen: false,
       }).run(
-        SyncBrowserUrlCmd.make({ url: sharePathFor(gameSlug, nextSlots) })
+        SyncBrowserUrlCmd.make({
+          scrollToTop: true,
+          url: sharePathFor(gameSlug, nextSlots),
+        })
       );
     },
     LoadedVault: ($, { teams }) =>
@@ -273,18 +267,14 @@ export const PlannerApp = Html.component({
       const fixed = getFixedTeraType(current.slug);
 
       if (fixed !== undefined) {
-        const nextSlots = $.model.slots.map((slot, index) => {
-          if (index !== slotIndex || slot === null) {
-            return slot;
-          }
-
-          return rebuildMember({
+        const nextSlots = updateSlotAt($.model.slots, slotIndex, (slot) =>
+          rebuildMember({
             female: slot.female,
             shiny: slot.shiny,
             slug: slot.slug,
             teraType: slot.teraType === fixed ? undefined : fixed,
-          });
-        });
+          })
+        );
 
         return $.evolve({
           openTeraSlot: null,
@@ -303,6 +293,7 @@ export const PlannerApp = Html.component({
       const game = activeGameSlug($.model);
 
       return $.evolve({
+        openTeraSlot: null,
         vaultOpen: true,
         vaultState: VaultState.Loading(),
       }).run(LoadVaultCmd.make(game === null ? {} : { game }));
@@ -319,9 +310,7 @@ export const PlannerApp = Html.component({
       const nextSlots =
         existing === -1
           ? assignDexToSlot($.model, slug)
-          : $.model.slots.map((slot, index) =>
-              index === existing ? null : slot
-            );
+          : clearSlotAt($.model.slots, existing);
 
       return $.evolve({
         previousSlots: $.model.slots,
@@ -364,12 +353,10 @@ export const PlannerApp = Html.component({
     },
     RemovedSlot: ($, { slotIndex }) => {
       const gameSlug = activeGameSlug($.model);
-
-      const nextSlots = $.model.slots.map((slot, index) =>
-        index === slotIndex ? null : slot
-      );
+      const nextSlots = clearSlotAt($.model.slots, slotIndex);
 
       const updated = $.evolve({
+        ...toastPatch($.model, "Removed from party", true),
         openTeraSlot:
           $.model.openTeraSlot === slotIndex ? null : $.model.openTeraSlot,
         previousSlots: $.model.slots,
@@ -455,41 +442,32 @@ export const PlannerApp = Html.component({
       const nextSlots = emptySlots();
 
       return $.evolve({
-        colors: [],
-        evolutionStages: [],
-        excludeTypes: [],
-        experienceGroups: [],
-        generations: [],
-        hms: [],
-        includeMiscForms: false,
-        includeTypes: [],
+        ...resetFiltersPatch,
         mode: PlannerPageMode.TeamPlanner({ gameSlug }),
         openTeraSlot: null,
         previousSlots: null,
-        query: "",
-        silhouettes: [],
         slots: nextSlots,
-        tags: [],
         toast: null,
         toastUndoable: false,
-        versions: [],
-      }).run(SyncBrowserUrlCmd.make({ url: `/plan/${gameSlug}#${gameSlug}` }));
+      }).run(
+        SyncBrowserUrlCmd.make({
+          push: true,
+          scrollToTop: true,
+          url: `/plan/${gameSlug}#${gameSlug}`,
+        })
+      );
     },
     SelectedTeraType: ($, { slotIndex, teraType }) => {
       const gameSlug = activeGameSlug($.model);
 
-      const nextSlots = $.model.slots.map((slot, index) => {
-        if (index !== slotIndex || slot === null) {
-          return slot;
-        }
-
-        return rebuildMember({
+      const nextSlots = updateSlotAt($.model.slots, slotIndex, (slot) =>
+        rebuildMember({
           female: slot.female,
           shiny: slot.shiny,
           slug: slot.slug,
           teraType: teraType ?? undefined,
-        });
-      });
+        })
+      );
 
       const updated = $.evolve({
         openTeraSlot: null,
@@ -546,18 +524,14 @@ export const PlannerApp = Html.component({
     ToggledGender: ($, { slotIndex }) => {
       const gameSlug = activeGameSlug($.model);
 
-      const nextSlots = $.model.slots.map((slot, index) => {
-        if (index !== slotIndex || slot === null) {
-          return slot;
-        }
-
-        return rebuildMember({
+      const nextSlots = updateSlotAt($.model.slots, slotIndex, (slot) =>
+        rebuildMember({
           female: slot.female !== true,
           shiny: slot.shiny,
           slug: slot.slug,
           teraType: slot.teraType,
-        });
-      });
+        })
+      );
 
       const updated = $.evolve({
         previousSlots: $.model.slots,
@@ -581,18 +555,14 @@ export const PlannerApp = Html.component({
     ToggledShiny: ($, { slotIndex }) => {
       const gameSlug = activeGameSlug($.model);
 
-      const nextSlots = $.model.slots.map((slot, index) => {
-        if (index !== slotIndex || slot === null) {
-          return slot;
-        }
-
-        return rebuildMember({
+      const nextSlots = updateSlotAt($.model.slots, slotIndex, (slot) =>
+        rebuildMember({
           female: slot.female,
           shiny: slot.shiny !== true,
           slug: slot.slug,
           teraType: slot.teraType,
-        });
-      });
+        })
+      );
 
       const updated = $.evolve({
         previousSlots: $.model.slots,

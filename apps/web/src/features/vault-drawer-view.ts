@@ -74,7 +74,11 @@ const savedTeamCard = (h: PlannerHtml, team: SavedTeamValue) => {
                 : h.img.attrs({
                     alt: card.name,
                     class: "h-5 w-5 shrink-0 object-contain",
+                    decoding: "async",
+                    height: "20",
+                    loading: "lazy",
                     src: card.spritePath,
+                    width: "20",
                   }),
               card?.name ?? member.slug
             );
@@ -93,6 +97,7 @@ export const vaultDrawerView = (h: PlannerHtml, model: PlannerModelValue) => {
       "aria-labelledby": "vault-drawer-title",
       "aria-modal": "true",
       class: "poketeam-backdrop fixed inset-0 z-40 flex justify-end",
+      "data-vault-open": "true",
       role: "dialog",
     })
     .children(
@@ -103,7 +108,7 @@ export const vaultDrawerView = (h: PlannerHtml, model: PlannerModelValue) => {
         .on("click", PlannerMessage.ClosedVault()),
       h.aside
         .class(
-          "poketeam-drawer relative z-10 flex h-full w-full max-w-md flex-col gap-6 overflow-y-auto bg-surface p-6 shadow-[var(--shadow-floating)]"
+          "poketeam-drawer relative z-10 flex h-full w-full max-w-md flex-col gap-6 overflow-y-auto overscroll-contain bg-surface p-6 shadow-[var(--shadow-floating)]"
         )
         .children(
           h.div

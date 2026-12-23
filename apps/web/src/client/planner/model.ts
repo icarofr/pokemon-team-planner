@@ -47,6 +47,7 @@ export type PlannerPropsValue = typeof PlannerProps.Type;
 export const PlannerModel = Schema.Struct({
   analysisOpen: Schema.Boolean,
   colors: Schema.Array(PokemonColor),
+  dexVisibleLimits: Schema.Record(Schema.String, Schema.Int),
   dragSource: DragSource,
   evolutionStages: Schema.Array(EvolutionStage),
   excludeTypes: Schema.Array(PokemonTypeName),
@@ -131,6 +132,7 @@ export const initialPlannerModel = (
 ): PlannerModelValue => ({
   analysisOpen: true,
   colors: [],
+  dexVisibleLimits: {},
   dragSource: DragSource.None(),
   evolutionStages: [],
   excludeTypes: [],

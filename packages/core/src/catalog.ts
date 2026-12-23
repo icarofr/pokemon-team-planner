@@ -1,10 +1,10 @@
 import { Schema } from "effect";
 
 import rawDexes from "./data/dexes.json" with { type: "json" };
-import rawGames from "./data/games.json" with { type: "json" };
 import rawPokemon from "./data/pokemon.json" with { type: "json" };
 import rawTypes from "./data/types.json" with { type: "json" };
 import rawVersions from "./data/versions.json" with { type: "json" };
+import { getGameSummary } from "./games.js";
 import {
   ExperienceGroup,
   GenderCode,
@@ -17,25 +17,6 @@ import type {
   PokemonCardValue,
   PokemonTypeNameValue,
 } from "./schema.js";
-
-const RawGameVersion = Schema.Struct({
-  name: Schema.NonEmptyString,
-  slug: Schema.NonEmptyString,
-});
-
-const RawGame = Schema.Struct({
-  dex_slugs: Schema.Array(Schema.NonEmptyString),
-  gen: Schema.Int,
-  gmax: Schema.optionalKey(Schema.Boolean),
-  hm: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
-  mega: Schema.optionalKey(Schema.Boolean),
-  name: Schema.optionalKey(Schema.NonEmptyString),
-  tera: Schema.optionalKey(Schema.Boolean),
-  transfer: Schema.optionalKey(Schema.Boolean),
-  versions: Schema.optionalKey(Schema.Array(RawGameVersion)),
-});
-
-const RawGamesMap = Schema.Record(Schema.String, RawGame);
 
 const RawDex = Schema.Struct({
   name: Schema.NonEmptyString,
@@ -105,8 +86,6 @@ const RawVersionsMap = Schema.Record(
   Schema.Array(Schema.Tuple([Schema.Int, Schema.Int]))
 );
 
-const gamesData = Schema.decodeUnknownSync(RawGamesMap)(rawGames);
-
 const dexesData = Schema.decodeUnknownSync(RawDexesMap)(rawDexes);
 
 const pokemonData = Schema.decodeUnknownSync(RawPokemonMap)(rawPokemon);
@@ -158,43 +137,6 @@ for (const [versionSlug, ids] of Object.entries(versionsData)) {
     }
   }
 }
-
-const formatGameName = (game: typeof RawGame.Type): string => {
-  if (game.name !== undefined) {
-    return game.name;
-  }
-
-  const versions = (game.versions ?? []).map((v) => `Pokémon ${v.name}`);
-
-  if (versions.length > 2) {
-    const last = versions.at(-1);
-
-    if (last !== undefined) {
-      return `${versions.slice(0, -1).join(", ")}, and ${last}`;
-    }
-  }
-
-  return versions.join(" and ");
-};
-
-const GAME_SUMMARIES: readonly GameSummaryValue[] = Object.entries(
-  gamesData
-).map(([slug, game]) => ({
-  dexSlugs: game.dex_slugs,
-  gen: game.gen,
-  gmax: game.gmax === true,
-  hms: game.hm ?? [],
-  mega: game.mega === true,
-  name: formatGameName(game),
-  slug,
-  tera: game.tera === true,
-  transfer: game.transfer === true,
-  versions: game.versions ?? [],
-}));
-
-const GAME_BY_SLUG = new Map<string, GameSummaryValue>(
-  GAME_SUMMARIES.map((game) => [game.slug, game])
-);
 
 const buildTypeChart = (
   entry: typeof RawTypeGeneration.Type
@@ -253,10 +195,7 @@ const buildTypeChart = (
 const TYPE_CHARTS: readonly GenerationTypeChart[] =
   typesData.map(buildTypeChart);
 
-export const listAllGames = (): readonly GameSummaryValue[] => GAME_SUMMARIES;
-
-export const getGameSummary = (slug: string): GameSummaryValue | undefined =>
-  GAME_BY_SLUG.get(slug);
+export { getGameSummary, listAllGames } from "./games.js";
 
 export const getTypeChartForGeneration = (gen: number): GenerationTypeChart => {
   for (const chart of TYPE_CHARTS) {
@@ -588,7 +527,7 @@ const getCompiledGame = (gameSlug: string): CompiledGameDex | undefined => {
     return cached;
   }
 
-  const game = GAME_BY_SLUG.get(gameSlug);
+  const game = getGameSummary(gameSlug);
 
   if (game === undefined) {
     return undefined;

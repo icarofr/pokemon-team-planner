@@ -5,7 +5,11 @@ import { PlannerMessage } from "../client/planner/message.js";
 import type { PlannerMessageValue } from "../client/planner/message.js";
 import { DragSource } from "../client/planner/model.js";
 import type { PlannerModelValue } from "../client/planner/model.js";
-import { DEX_DRAG_MIME } from "./team-dock-view.js";
+import {
+  DEX_EXPAND_STEP,
+  sectionLimitFor,
+} from "../client/planner/transitions.js";
+import { DEX_DRAG_MIME } from "./slot-card-view.js";
 import { checkIcon } from "./ui/icons.js";
 import { typeColorVar, typePill } from "./ui/type-badge.js";
 
@@ -136,11 +140,15 @@ export const pokedexView = (
             .class("flex flex-wrap items-center gap-2")
             .children(
               ...sections.map((section) =>
-                h.a
+                h.button
                   .key(`jump-${section.slug}`)
-                  .attr("href", `#dex-${section.slug}`)
+                  .attr("type", "button")
                   .class(
-                    "poketeam-control inline-flex h-8 items-center gap-2 rounded-full border border-rule bg-surface px-3 text-xs font-semibold text-secondary-foreground no-underline hover:border-rule-strong hover:text-foreground"
+                    "poketeam-control inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-rule bg-surface px-3 text-xs font-semibold text-secondary-foreground hover:border-rule-strong hover:text-foreground"
+                  )
+                  .on(
+                    "click",
+                    PlannerMessage.JumpedToDexSection({ slug: section.slug })
                   )
                   .children(
                     section.name,
@@ -153,11 +161,24 @@ export const pokedexView = (
               )
             )
         : false,
-      ...sections.map((section) =>
-        h.section
+      ...sections.map((section, sectionIndex) => {
+        const limit = sectionLimitFor(
+          model.dexVisibleLimits,
+          section.slug,
+          sectionIndex
+        );
+
+        const visibleEntries =
+          section.entries.length > limit
+            ? section.entries.slice(0, limit)
+            : section.entries;
+
+        const remaining = section.entries.length - visibleEntries.length;
+
+        return h.section
           .key(section.slug)
           .attr("id", `dex-${section.slug}`)
-          .class("poketeam-dex-section flex scroll-mt-64 flex-col gap-4")
+          .class("flex scroll-mt-96 flex-col gap-4")
           .children(
             h.div
               .class("flex items-baseline justify-between gap-3")
@@ -178,11 +199,35 @@ export const pokedexView = (
                 "grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8"
               )
               .children(
-                ...section.entries.map((card) =>
+                ...visibleEntries.map((card) =>
                   dexCard(h, card, pickedSlugs.has(card.slug), model)
                 )
-              )
-          )
-      )
+              ),
+            remaining > 0
+              ? h.div
+                  .attrs({
+                    class: "flex justify-center pt-1",
+                    "data-dex-sentinel": section.slug,
+                  })
+                  .children(
+                    h.button
+                      .attr("type", "button")
+                      .class(
+                        "poketeam-control inline-flex h-9 cursor-pointer items-center rounded-full border border-rule bg-surface px-4 text-xs font-semibold text-secondary-foreground hover:border-rule-strong hover:text-foreground"
+                      )
+                      .on(
+                        "click",
+                        PlannerMessage.ExpandedDexSection({
+                          slug: section.slug,
+                          step: DEX_EXPAND_STEP,
+                        })
+                      )
+                      .children(
+                        `Show ${Math.min(remaining, DEX_EXPAND_STEP)} more (${remaining} remaining)`
+                      )
+                  )
+              : false
+          );
+      })
     );
 };

@@ -7,7 +7,7 @@ import { Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 
 import { createPlannerRoutes, rewriteApiRequest } from "./backend.js";
-import { renderPlannerHtml } from "./render.js";
+import { renderGamePickerHtml, renderPlannerHtml } from "./render.js";
 import { serverCartridgesLayer } from "./seams.js";
 
 const apiRoutes = createPlannerRoutes(publicWebCapabilities).pipe(
@@ -48,27 +48,25 @@ const styledShellPage = (options: {
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#b81b32">
     <title>${options.title}</title>
     <link rel="icon" href="/favicon.ico">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
     <style>
       :root{color-scheme:light dark;--bg:#eef3f8;--surface:#ffffff;--ink:#141c2b;--muted:#526078;--rail:#b81b32;--rule:#d3dde9;--accent:#1b54bf}
       @media(prefers-color-scheme:dark){:root{--bg:#0f141e;--surface:#182132;--ink:#f2f5fb;--muted:#93a3bd;--rail:#9b162a;--rule:#273247;--accent:#7ab0ff}}
       *{box-sizing:border-box}
-      body{margin:0;background:var(--bg);color:var(--ink);font-family:"Figtree",system-ui,sans-serif;line-height:1.55}
+      body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.55}
       header{height:56px;background:var(--rail);color:#fff;display:flex;align-items:center;padding:0 24px}
-      header a{color:#fff;text-decoration:none;font-family:"Bricolage Grotesque",sans-serif;font-weight:700;letter-spacing:-0.02em}
+      header a{color:#fff;text-decoration:none;font-weight:700;letter-spacing:-0.02em}
       main{max-width:48rem;margin:40px auto;padding:0 20px}
       .card{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:28px}
-      h1{margin:0 0 12px;font-family:"Bricolage Grotesque",sans-serif;font-size:1.875rem;letter-spacing:-0.025em}
+      h1{margin:0 0 12px;font-size:1.875rem;letter-spacing:-0.025em}
       p{margin:0 0 16px;color:var(--muted)}
       .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
       .btn{display:inline-flex;align-items:center;height:38px;padding:0 16px;border-radius:9999px;font-weight:600;font-size:14px;text-decoration:none}
       .btn-primary{background:var(--rail);color:#fff}
       .btn-secondary{border:1px solid var(--rule);color:var(--ink)}
-      code{font-family:"JetBrains Mono",monospace;font-size:0.85em}
+      code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.85em}
     </style>
   </head>
   <body>
@@ -110,11 +108,13 @@ export const handlePlannerRequest = Effect.fn("web.handlePlannerRequest")(
       }).pipe(Effect.catch((error) => Effect.succeed(error)));
     }
 
-    if (
-      url.pathname === "/" ||
-      url.pathname === "/plan" ||
-      url.pathname === "/plan/"
-    ) {
+    if (url.pathname === "/") {
+      const html = yield* renderGamePickerHtml().pipe(Effect.orDie);
+
+      return htmlResponse(html, 200);
+    }
+
+    if (url.pathname === "/plan" || url.pathname === "/plan/") {
       const html = yield* renderPlannerHtml({ initialMembers: [] }).pipe(
         Effect.orDie
       );

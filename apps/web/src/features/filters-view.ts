@@ -219,6 +219,10 @@ export const filtersView = (
 ) => {
   const chart = getTypeChartForGeneration(game.gen);
   const activeCount = countActiveFilters(model);
+
+  const nonQueryActiveCount =
+    activeCount - (model.query.trim().length > 0 ? 1 : 0);
+
   const gens: number[] = [];
 
   for (let gen = 1; gen <= game.gen; gen += 1) {
@@ -312,7 +316,7 @@ export const filtersView = (
               : false
           )
         ),
-      !model.filtersOpen && activeCount > 0 && model.query.trim().length === 0
+      !model.filtersOpen && nonQueryActiveCount > 0
         ? h.div
             .attr("aria-label", "Active filters")
             .class("flex flex-wrap items-center gap-1.5 px-1")
@@ -511,8 +515,11 @@ export const filtersView = (
                     h.img.attrs({
                       alt: `Silhouette ${silhouette}`,
                       class: "h-5 w-5 object-contain dark:invert",
+                      decoding: "async",
+                      height: "20",
                       loading: "lazy",
                       src: `/img/shape/${silhouette}.png`,
+                      width: "20",
                     })
                   )
                 )

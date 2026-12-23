@@ -7,6 +7,7 @@ import {
   LoadVaultCmd,
   RandomizeTeamCmd,
   SaveTeamCmd,
+  ScrollToSectionCmd,
   SyncBrowserUrlCmd,
 } from "../src/client/planner/command.js";
 import { PlannerApp } from "../src/client/planner/component.js";
@@ -151,6 +152,49 @@ describe("PlannerApp Effect UI scene & drag-and-drop", () => {
         scene
           .expect(
             HtmlLocator.role("listitem", { name: "Team slot 1: Sprigatito" })
+          )
+          .toExist();
+        scene.expectNone();
+      })
+  );
+
+  it.effect(
+    "scrolls to Pokédex sections without mutating hash, keeps filter chips during search, and offers undo on slot removal",
+    () =>
+      Effect.gen(function* testUiRegressionFixes() {
+        const scene = yield* HtmlScene.make(PlannerApp, {
+          initialGameSlug: "sv",
+          initialMembers: [{ slug: "meowscarada" }],
+        });
+
+        scene.click(HtmlLocator.role("button", { name: /Kitakami/iu }));
+        scene.resolve(ScrollToSectionCmd, PlannerMessage.NoOp());
+
+        scene.click(HtmlLocator.role("button", { name: "Filters" }));
+        scene.click(HtmlLocator.role("button", { name: "Fully evolved" }));
+        scene.click(HtmlLocator.role("button", { name: /^Filters/iu }));
+
+        const searchInput = HtmlLocator.role("searchbox", {
+          name: "Search Pokémon",
+        });
+
+        scene.type(searchInput, "fue");
+        scene
+          .expect(
+            HtmlLocator.role("button", { name: "Remove Fully evolved filter" })
+          )
+          .toExist();
+
+        scene.click(
+          HtmlLocator.role("button", { name: "Remove Meowscarada from team" })
+        );
+        scene.resolve(SyncBrowserUrlCmd, PlannerMessage.NoOp());
+        scene.expect(Locator.text("Removed from party")).toExist();
+        scene.click(HtmlLocator.role("button", { name: "Undo" }));
+        scene.resolve(SyncBrowserUrlCmd, PlannerMessage.NoOp());
+        scene
+          .expect(
+            HtmlLocator.role("listitem", { name: "Team slot 1: Meowscarada" })
           )
           .toExist();
         scene.expectNone();

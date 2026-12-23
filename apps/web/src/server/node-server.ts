@@ -20,8 +20,10 @@ const CONTENT_TYPES = new Map<string, string>([
   [".json", "application/json; charset=utf-8"],
   [".png", "image/png"],
   [".svg", "image/svg+xml"],
+  [".txt", "text/plain; charset=utf-8"],
   [".webp", "image/webp"],
   [".woff2", "font/woff2"],
+  [".xml", "application/xml; charset=utf-8"],
 ]);
 
 const cacheControlFor = (pathname: string): string => {
@@ -29,29 +31,57 @@ const cacheControlFor = (pathname: string): string => {
     return "public, max-age=31536000, immutable";
   }
 
-  if (pathname.startsWith("/img/") || pathname === "/favicon.ico") {
+  if (
+    pathname.startsWith("/img/") ||
+    pathname === "/favicon.ico" ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml"
+  ) {
     return "public, max-age=86400";
   }
 
   return "no-cache";
 };
 
-const isStaticPath = (pathname: string): boolean =>
+const isDirectStaticPath = (pathname: string): boolean =>
   pathname.startsWith("/assets/") ||
   pathname.startsWith("/img/") ||
-  pathname === "/favicon.ico";
+  pathname === "/favicon.ico" ||
+  pathname === "/robots.txt" ||
+  pathname === "/sitemap.xml";
 
-const tryStaticResponse = Effect.fn("web.node.tryStatic")(
-  function* tryStaticResponse(clientRoot: string, pathname: string) {
-    if (!isStaticPath(pathname)) {
-      return Option.none<HttpServerResponse.HttpServerResponse>();
-    }
+const prerenderCandidateFor = (pathname: string): string | undefined => {
+  if (pathname === "/") {
+    return "index.html";
+  }
 
+  if (pathname === "/docs" || pathname === "/docs/") {
+    return "docs/index.html";
+  }
+
+  const match = /^\/plan\/(?<game>[a-z0-9_]+)\/?$/iu.exec(pathname);
+
+  if (match?.groups?.game !== undefined) {
+    return `plan/${match.groups.game}/index.html`;
+  }
+
+  return undefined;
+};
+
+const readStaticCandidate = Effect.fn("web.node.readStaticCandidate")(
+  function* readStaticCandidate(
+    clientRoot: string,
+    relativePath: string,
+    pathname: string
+  ) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const candidate = path.resolve(clientRoot, pathname.slice(1));
+    const candidate = path.resolve(clientRoot, relativePath);
 
-    if (!candidate.startsWith(`${clientRoot}${path.sep}`)) {
+    if (
+      candidate !== clientRoot &&
+      !candidate.startsWith(`${clientRoot}${path.sep}`)
+    ) {
       return Option.none<HttpServerResponse.HttpServerResponse>();
     }
 
@@ -82,6 +112,32 @@ const tryStaticResponse = Effect.fn("web.node.tryStatic")(
         status: 200,
       })
     );
+  }
+);
+
+const tryStaticResponse = Effect.fn("web.node.tryStatic")(
+  function* tryStaticResponse(
+    clientRoot: string,
+    pathname: string,
+    search: string
+  ) {
+    if (isDirectStaticPath(pathname)) {
+      return yield* readStaticCandidate(
+        clientRoot,
+        pathname.slice(1),
+        pathname
+      );
+    }
+
+    if (search.length === 0) {
+      const prerendered = prerenderCandidateFor(pathname);
+
+      if (prerendered !== undefined) {
+        return yield* readStaticCandidate(clientRoot, prerendered, pathname);
+      }
+    }
+
+    return Option.none<HttpServerResponse.HttpServerResponse>();
   }
 );
 
@@ -144,7 +200,11 @@ const serverLayer = Layer.unwrap(
       );
 
       if (request.method === "GET" || request.method === "HEAD") {
-        const staticHit = yield* tryStaticResponse(clientRoot, url.pathname);
+        const staticHit = yield* tryStaticResponse(
+          clientRoot,
+          url.pathname,
+          url.search
+        );
 
         if (Option.isSome(staticHit)) {
           return staticHit.value;

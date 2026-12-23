@@ -5,6 +5,7 @@ import { plannerCommandsLayer } from "./command.js";
 import { PlannerApp } from "./component.js";
 import { PlannerMessage } from "./message.js";
 import { PlannerHandoff, plannerHandoffId, plannerRootId } from "./model.js";
+import { DEX_EXPAND_STEP } from "./transitions.js";
 
 const decodeHandoff = Schema.decodeEffect(
   Schema.fromJsonString(PlannerHandoff)
@@ -14,6 +15,61 @@ const parseGameFromPath = (pathname: string): string | undefined => {
   const match = /^\/plan\/(?<game>[a-z0-9_]+)\/?$/iu.exec(pathname);
 
   return match?.groups?.game;
+};
+
+const attachDexScrollObserver = (
+  container: HTMLElement,
+  send: (message: typeof PlannerMessage.Type) => void
+): (() => void) | null => {
+  if (!("IntersectionObserver" in globalThis)) {
+    return null;
+  }
+
+  const intersection = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) {
+          continue;
+        }
+
+        const slug =
+          entry.target instanceof HTMLElement
+            ? entry.target.dataset.dexSentinel
+            : undefined;
+
+        if (slug !== undefined && slug.length > 0) {
+          send(
+            PlannerMessage.ExpandedDexSection({
+              slug,
+              step: DEX_EXPAND_STEP,
+            })
+          );
+        }
+      }
+    },
+    { rootMargin: "480px 0px" }
+  );
+
+  const observeAll = () => {
+    const sentinels = container.querySelectorAll("[data-dex-sentinel]");
+
+    for (const sentinel of sentinels) {
+      intersection.observe(sentinel);
+    }
+  };
+
+  observeAll();
+
+  const mutation = new MutationObserver(() => {
+    observeAll();
+  });
+
+  mutation.observe(container, { childList: true, subtree: true });
+
+  return () => {
+    mutation.disconnect();
+    intersection.disconnect();
+  };
 };
 
 export const hydratePlanner = Effect.fn("hydratePlanner")(
@@ -40,6 +96,10 @@ export const hydratePlanner = Effect.fn("hydratePlanner")(
     yield* root.adopted;
 
     const syncLocation = () => {
+      if (browser.location.hash.startsWith("#dex-")) {
+        return;
+      }
+
       const gameSlug = parseGameFromPath(browser.location.pathname);
 
       const message =
@@ -59,6 +119,18 @@ export const hydratePlanner = Effect.fn("hydratePlanner")(
 
     browser.addEventListener("hashchange", syncLocation);
     browser.addEventListener("popstate", syncLocation);
+
+    const detachObserver = attachDexScrollObserver(container, (message) => {
+      root.send(message);
+    });
+
+    yield* Effect.addFinalizer(() =>
+      Effect.sync(() => {
+        detachObserver?.();
+        browser.removeEventListener("hashchange", syncLocation);
+        browser.removeEventListener("popstate", syncLocation);
+      })
+    );
 
     container.dataset.hydrated = "true";
 

@@ -144,6 +144,30 @@ const prerenderRoutes = Effect.fn("website.prerender")(
       path.join(clientDirectory, "404.html"),
       notFoundHtml
     );
+
+    const robotsTxt = `User-agent: *\nAllow: /\nSitemap: ${PRERENDER_ORIGIN}/sitemap.xml\n`;
+
+    yield* fs.writeFileString(
+      path.join(clientDirectory, "robots.txt"),
+      robotsTxt
+    );
+
+    const sitemapEntries: string[] = [];
+
+    for (const route of worker.prerenderPaths) {
+      if (route !== "/docs") {
+        sitemapEntries.push(
+          `  <url><loc>${PRERENDER_ORIGIN}${route}</loc></url>`
+        );
+      }
+    }
+
+    const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapEntries.join("\n")}\n</urlset>\n`;
+
+    yield* fs.writeFileString(
+      path.join(clientDirectory, "sitemap.xml"),
+      sitemapXml
+    );
   }
 );
 

@@ -169,14 +169,14 @@ const matchupRow = (
   return h.li
     .key(`row-${tally.type}`)
     .class(
-      "grid grid-cols-[78px_1fr_132px] items-center gap-3 rounded-lg px-2 py-2",
+      "grid grid-cols-[68px_1fr_84px] items-center gap-2 rounded-lg px-1.5 py-2 sm:grid-cols-[78px_1fr_132px] sm:gap-3 sm:px-2",
       rowTone
     )
     .children(
       h.div.class("flex items-center").children(
         h.span
           .class(
-            "inline-flex w-[74px] items-center justify-center rounded-full px-2 py-1 text-[11px] font-semibold leading-none"
+            "inline-flex w-[64px] items-center justify-center rounded-full px-1.5 py-1 text-[11px] font-semibold leading-none sm:w-[74px] sm:px-2"
           )
           .style({
             backgroundColor: typeColorVar(tally.type),
@@ -217,7 +217,7 @@ const matchupRow = (
         ),
       h.div
         .class(
-          "flex w-[132px] items-center justify-end gap-2 border-l border-rule pl-3"
+          "flex w-[84px] items-center justify-end gap-1.5 border-l border-rule pl-2 sm:w-[132px] sm:gap-2 sm:pl-3"
         )
         .children(
           tally.coverageSlugs.length > 0
@@ -330,7 +330,7 @@ export const analysisView = (
     .children(
       h.div
         .class(
-          "flex flex-col gap-5 rounded-2xl bg-surface p-5 shadow-[var(--shadow-card)]"
+          "flex flex-col gap-5 rounded-2xl bg-surface p-3.5 shadow-[var(--shadow-card)] sm:p-5"
         )
         .children(
           h.div
@@ -399,12 +399,14 @@ export const analysisView = (
                   .children(
                     h.div
                       .class(
-                        "grid grid-cols-[78px_1fr_132px] items-center gap-3 border-b border-rule px-2 pb-2 text-xs font-bold text-secondary-foreground"
+                        "grid grid-cols-[68px_1fr_84px] items-center gap-2 border-b border-rule px-1.5 pb-2 text-xs font-bold text-secondary-foreground sm:grid-cols-[78px_1fr_132px] sm:gap-3 sm:px-2"
                       )
                       .children(
                         h.span("Type"),
                         h.span("Defense"),
-                        h.span.class("w-[132px] text-right").children("STAB 2×")
+                        h.span
+                          .class("w-[84px] text-right sm:w-[132px]")
+                          .children("STAB 2×")
                       ),
                     h.ol
                       .class("divide-y divide-rule")

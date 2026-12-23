@@ -24,6 +24,11 @@
       "import": "./dist/domain.js",
       "default": "./dist/domain.js"
     },
+    "./games": {
+      "types": "./src/games.ts",
+      "import": "./dist/games.js",
+      "default": "./dist/games.js"
+    },
     "./ports": {
       "types": "./src/ports.ts",
       "import": "./dist/ports.js",

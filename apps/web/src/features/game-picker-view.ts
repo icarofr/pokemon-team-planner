@@ -1,10 +1,11 @@
-import { listAllGames, normalizeSearchText } from "@poketeam/core/domain";
 import type { GameSummaryValue } from "@poketeam/core/domain";
+import { listAllGames, normalizeGameQuery } from "@poketeam/core/games";
 import type { Html } from "effect/ui/html";
 
 import { PlannerMessage } from "../client/planner/message.js";
 import type { PlannerMessageValue } from "../client/planner/message.js";
 import type { PlannerModelValue } from "../client/planner/model.js";
+import { gameLogoDimensions } from "./ui/game-theme.js";
 import { searchIcon } from "./ui/icons.js";
 import { toRoman } from "./ui/type-badge.js";
 
@@ -32,7 +33,9 @@ const mechanicChip = (
     .children(label);
 };
 
-const gameCard = (h: PlannerHtml, game: GameSummaryValue) => {
+const gameCard = (h: PlannerHtml, game: GameSummaryValue, eager: boolean) => {
+  const logoSize = gameLogoDimensions(game.slug);
+
   const chips: {
     readonly label: string;
     readonly tone: "neutral" | "cobalt" | "crimson";
@@ -71,8 +74,12 @@ const gameCard = (h: PlannerHtml, game: GameSummaryValue) => {
             h.img.attrs({
               alt: game.name,
               class: "poketeam-sprite-lift max-h-20 max-w-full object-contain",
-              loading: "lazy",
+              decoding: "async",
+              fetchpriority: eager ? "high" : "auto",
+              height: String(logoSize.height),
+              loading: eager ? "eager" : "lazy",
               src: `/img/game/${game.slug}.png`,
+              width: String(logoSize.width),
             })
           ),
         h.div
@@ -94,7 +101,7 @@ const gameCard = (h: PlannerHtml, game: GameSummaryValue) => {
 };
 
 export const gamePickerView = (h: PlannerHtml, model: PlannerModelValue) => {
-  const query = normalizeSearchText(model.gameQuery);
+  const query = normalizeGameQuery(model.gameQuery);
   const allGames = listAllGames();
 
   const matching =
@@ -102,8 +109,8 @@ export const gamePickerView = (h: PlannerHtml, model: PlannerModelValue) => {
       ? allGames
       : allGames.filter(
           (game) =>
-            normalizeSearchText(game.name).includes(query) ||
-            normalizeSearchText(game.slug).includes(query) ||
+            normalizeGameQuery(game.name).includes(query) ||
+            normalizeGameQuery(game.slug).includes(query) ||
             `gen ${game.gen}`.includes(query)
         );
 
@@ -195,7 +202,7 @@ export const gamePickerView = (h: PlannerHtml, model: PlannerModelValue) => {
                 .children("Show all games")
             )
         : h.div.class("flex flex-col gap-10").children(
-            ...orderedGens.map((gen) => {
+            ...orderedGens.map((gen, genIndex) => {
               const games = byGen.get(gen) ?? [];
 
               const countLabel =
@@ -223,7 +230,9 @@ export const gamePickerView = (h: PlannerHtml, model: PlannerModelValue) => {
                     .class(
                       "grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
                     )
-                    .children(...games.map((game) => gameCard(h, game)))
+                    .children(
+                      ...games.map((game) => gameCard(h, game, genIndex === 0))
+                    )
                 );
             })
           )

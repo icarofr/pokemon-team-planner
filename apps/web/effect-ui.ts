@@ -2,6 +2,7 @@ import { Predicate, Schema } from "effect";
 import type { Plugin } from "vite";
 
 export const effectUiEntries = {
+  "game-picker-effect-ui": "src/client/game-picker/entry.ts",
   "planner-effect-ui": "src/client/planner/entry.ts",
 } as const;
 
@@ -12,6 +13,7 @@ const assetModule = "virtual:planner-effect-ui-assets";
 const Manifest = Schema.Record(
   Schema.String,
   Schema.Struct({
+    assets: Schema.optionalKey(Schema.Array(Schema.String)),
     css: Schema.optionalKey(Schema.Array(Schema.String)),
     file: Schema.String,
     imports: Schema.optionalKey(Schema.Array(Schema.String)),
@@ -26,7 +28,8 @@ const decodeManifest = Schema.decodeUnknownSync(
 const manifestAssets = (
   manifest: typeof Manifest.Type,
   entry: string,
-  base: string
+  base: string,
+  bundleFonts: readonly string[]
 ) => {
   const input = manifest[entry];
 
@@ -69,6 +72,7 @@ const manifestAssets = (
 
   return {
     entryScript: assetUrl(input.file),
+    fontPreloads: bundleFonts.map(assetUrl),
     modulePreloads: [...modulePreloads].map(assetUrl),
     stylesheets: [...stylesheets].map(assetUrl),
   };
@@ -117,10 +121,14 @@ export const effectUiPlugin = (): Plugin => {
 
         const manifest = decodeManifest(rawSource);
 
+        const bundleFonts = Object.keys(bundle)
+          .filter((file) => file.endsWith(".woff2"))
+          .toSorted();
+
         builtAssets = Object.fromEntries(
           Object.entries(effectUiEntries).map(([name, path]) => [
             name,
-            manifestAssets(manifest, path, base),
+            manifestAssets(manifest, path, base, bundleFonts),
           ])
         );
 
@@ -133,29 +141,22 @@ export const effectUiPlugin = (): Plugin => {
         return null;
       }
 
+      const devFallback = Object.fromEntries(
+        Object.entries(effectUiEntries).map(([name, path]) => [
+          name,
+          {
+            entryScript: `/${path}`,
+            fontPreloads: [],
+            modulePreloads: [],
+            stylesheets: [],
+          },
+        ])
+      );
+
       const assets =
         this.environment.config.command === "serve"
-          ? Object.fromEntries(
-              Object.entries(effectUiEntries).map(([name, path]) => [
-                name,
-                {
-                  entryScript: `/${path}`,
-                  modulePreloads: [],
-                  stylesheets: [],
-                },
-              ])
-            )
-          : (builtAssets ??
-            Object.fromEntries(
-              Object.entries(effectUiEntries).map(([name, path]) => [
-                name,
-                {
-                  entryScript: `/${path}`,
-                  modulePreloads: [],
-                  stylesheets: [],
-                },
-              ])
-            ));
+          ? devFallback
+          : (builtAssets ?? devFallback);
 
       return `export default ${JSON.stringify(assets)}`;
     },
