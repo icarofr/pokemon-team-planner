@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T21:30:00.000Z",
+  "title": "Design System: Pokémon Team Planner",
+  "extensions": {
+    "colorMeta": {
+      "rail-crimson": {
+        "role": "primary",
+        "displayName": "Pokéball Crimson",
+        "canonical": "#b81b32",
+        "tonalRamp": [
+          "#4a0913",
+          "#76101f",
+          "#9b162a",
+          "#b81b32",
+          "#d6334a",
+          "#f0667a",
+          "#fba4b0",
+          "#fde8eb"
+        ]
+      },
+      "cobalt-focus": {
+        "role": "secondary",
+        "displayName": "PokéNav Cobalt",
+        "canonical": "#1b54bf",
+        "tonalRamp": [
+          "#0b1629",
+          "#142c5c",
+          "#174294",
+          "#1b54bf",
+          "#3b78e8",
+          "#7ab0ff",
+          "#b8d4ff",
+          "#e5effd"
+        ]
+      },
+      "canvas-daylight": {
+        "role": "neutral",
+        "displayName": "Daylight Alabaster",
+        "canonical": "#eef3f8",
+        "tonalRamp": [
+          "#0f141e",
+          "#182132",
+          "#273247",
+          "#526078",
+          "#93a3bd",
+          "#d3dde9",
+          "#e1e9f2",
+          "#eef3f8"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page titles and hero game headlines."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Active game title and section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions, controls, and Pokédex metadata."
+      },
+      "mono": {
+        "displayName": "Telemetry Mono",
+        "purpose": "Tabular party counts, coverage percentages, and defense net scores."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-card",
+        "value": "0 1px 2px rgba(20, 28, 43, 0.05), 0 4px 12px rgba(20, 28, 43, 0.04)",
+        "purpose": "Single-source elevation for elevated cards and party pedestals."
+      },
+      {
+        "name": "shadow-floating",
+        "value": "0 12px 32px rgba(20, 28, 43, 0.16), 0 2px 8px rgba(20, 28, 43, 0.06)",
+        "purpose": "Floating Tera popover, Vault drawer, and toast alerts."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Snappy UI presses, popover entrances, and sprite hover lifts."
+      },
+      {
+        "name": "ease-drawer",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Slide-over Team Vault drawer."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "STAB coverage meter fill updates."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action Pill",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-emphasis Pokéball Crimson pill for Randomize and Save to Vault.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Randomize</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; border: none; border-radius: 9999px; background: var(--accent, #b81b32); color: #ffffff; font: 600 13px/1 'Figtree', sans-serif; cursor: pointer; transition: background-color 140ms ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-primary:hover { background: var(--accent-hover, #9c1529); } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid var(--cobalt, #1b54bf); outline-offset: 2px; }"
+    },
+    {
+      "name": "Type Pill",
+      "kind": "chip",
+      "refersTo": "type-pill",
+      "description": "Contrast-verified full-color Pokémon type badge with dedicated ink tokens.",
+      "html": "<div class=\"ds-types\"><span class=\"ds-pill ds-fire\">Fire</span><span class=\"ds-pill ds-electric\">Electric</span><span class=\"ds-pill ds-water\">Water</span></div>",
+      "css": ".ds-types { display: flex; gap: 6px; } .ds-pill { display: inline-flex; align-items: center; justify-content: center; padding: 4px 10px; border-radius: 9999px; font: 600 11px/1 'Figtree', sans-serif; } .ds-fire { background: #bf4b18; color: #ffffff; } .ds-electric { background: #f2c21a; color: #141c2b; } .ds-water { background: #2565ad; color: #ffffff; }"
+    },
+    {
+      "name": "Segmented Control Tray",
+      "kind": "nav",
+      "description": "Recessed pill group for Analysis and Controls toggles.",
+      "html": "<div class=\"ds-seg\"><button class=\"ds-seg-btn ds-seg-active\" type=\"button\">Analysis</button><button class=\"ds-seg-btn\" type=\"button\">Controls</button></div>",
+      "css": ".ds-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 9999px; background: var(--tray-bg, #e1e9f2); } .ds-seg-btn { height: 32px; padding: 0 12px; border: none; border-radius: 9999px; background: transparent; color: var(--ink-secondary, #414d63); font: 600 13px/1 'Figtree', sans-serif; cursor: pointer; } .ds-seg-active { background: var(--surface, #ffffff); color: var(--ink, #141c2b); }"
+    },
+    {
+      "name": "Party Order Lead Badge",
+      "kind": "chip",
+      "description": "Slot 1 battle-lead indicator pill.",
+      "html": "<span class=\"ds-lead\">Lead</span>",
+      "css": ".ds-lead { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 9999px; background: var(--accent-soft, #fde8eb); color: var(--on-accent-soft, #961426); font: 700 11px/1 'Figtree', sans-serif; }"
+    },
+    {
+      "name": "Search Pill Input",
+      "kind": "input",
+      "description": "Rounded search field for filtering games or Pokédex entries.",
+      "html": "<input class=\"ds-search\" type=\"search\" placeholder=\"Search Pokémon\" />",
+      "css": ".ds-search { height: 40px; width: 240px; padding: 0 16px; border: 1px solid var(--rule, #d3dde9); border-radius: 9999px; background: var(--surface, #ffffff); color: var(--ink, #141c2b); font: 400 14px/1 'Figtree', sans-serif; } .ds-search:focus-visible { outline: 2px solid var(--cobalt, #1b54bf); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Pokémon HOME Hardware Workbench",
+    "overview": "Pokémon Team Planner is an Operate-mode playthrough workbench designed to feel like opening a crisp Nintendo Switch / Pokémon HOME utility beside your console. It deliberately rejects both generic AI-slop (muddy lavender chrome, glowing neon shadows, emoji controls) and sterile monochrome B2B SaaS minimalism (gray dot badges, flat graphite dashboards) by grounding the shell in iconic Pokéball Crimson and cool daylight-porcelain / midnight PokéNav navy surfaces while letting official Pokémon HOME renders and all 18 Pokémon type colors do real informational work.",
+    "keyCharacteristics": [
+      "Committed Pokéball Crimson top rail anchoring brand identity and single-point Team Vault access.",
+      "Recessed 6-slot Party Tray lifting crisp Pokémon pedestals with subtle radial type-aura stages and a dedicated Lead battle-order badge on Slot 1.",
+      "Unified 18-type Defense & STAB Matchup Table using real miniature Pokémon sprites (preserving Shiny/Gender/Form state) instead of cryptic symbol grids.",
+      "Tactile, Emil Kowalski-calibrated motion: custom ease-out and iOS drawer curves, active press scale (0.97), starting-style interruptible popovers/drawers/toasts, and pointer-gated sprite lifts that never shift card hitboxes."
+    ],
+    "rules": [
+      {
+        "name": "The Type-Is-Data Rule",
+        "body": "Pokémon types always render in their authentic, contrast-verified type fill rather than monochrome placeholders.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dual-Theme Contrast Rule",
+        "body": "Every colored fill pairs with an explicit foreground ink token (--on-cobalt, --type-<t>-ink) rather than hardcoded white.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do keep html at default 16px root size so every rem token stays above the 11px legibility floor.",
+      "Do gate sprite hover lifts behind @media (hover: hover) and (pointer: fine) and animate only the child image so card hitboxes never shift.",
+      "Do preserve opacity and color state transitions under prefers-reduced-motion: reduce while disabling spatial movement."
+    ],
+    "donts": [
+      "Don't nest bordered cards inside cards; use hairline dividers and spacing inside panels.",
+      "Don't replace Pokémon type pills with monochrome dots or use blurry text-shadow to fake badge contrast.",
+      "Don't duplicate primary navigation CTAs (keep one Team Vault entry point in the top rail)."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "9d837d46269ca93ac231e512280c7f46ac0cab92a90119e573c41766fbca6040"
+  }
+}

@@ -1,0 +1,5 @@
+pre-commit:
+  parallel: false
+  commands:
+    check:
+      run: pnpm turbo run check test build --summarize

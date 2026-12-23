@@ -1,0 +1,534 @@
+:root {
+  color-scheme: light dark;
+  --font-display:
+    "Bricolage Grotesque", "Figtree", -apple-system, BlinkMacSystemFont,
+    sans-serif;
+  --font-sans: "Figtree", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --dur-press: 140ms;
+  --dur-ui: 180ms;
+  --dur-drawer: 320ms;
+  --dur-toast: 280ms;
+
+  --rail-bg: #b81b32;
+  --rail-border: #941326;
+  --rail-ink: #ffffff;
+  --rail-ink-muted: #ffecee;
+  --rail-hover: rgba(0, 0, 0, 0.18);
+
+  --bg: #eef3f8;
+  --tray-bg: #e1e9f2;
+  --surface: #ffffff;
+  --surface-elevated: #e7eef6;
+  --surface-subtle: #d8e3ef;
+  --ink: #141c2b;
+  --ink-secondary: #414d63;
+  --text-muted: #526078;
+  --rule: #d3dde9;
+  --rule-strong: #b4c4d6;
+
+  --logo-halo: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(27, 84, 191, 0.07) 0%,
+    transparent 74%
+  );
+
+  --accent: #b81b32;
+  --accent-hover: #9c1529;
+  --accent-text: #a8172d;
+  --on-accent: #ffffff;
+  --accent-soft: #fde8eb;
+  --on-accent-soft: #961426;
+
+  --cobalt: #1b54bf;
+  --on-cobalt: #ffffff;
+  --cobalt-soft: #e5effd;
+  --on-cobalt-soft: #14439b;
+  --cobalt-ring: rgba(27, 84, 191, 0.24);
+
+  --gold: #854900;
+  --gold-soft: #fef2c7;
+  --gold-border: #eab308;
+
+  --positive: #0c7344;
+  --positive-soft: #dff5ea;
+  --on-positive-soft: #095b35;
+  --negative: #bd1c31;
+  --negative-soft: #fde8eb;
+  --on-negative-soft: #961426;
+  --warning: #854a00;
+  --warning-soft: #fef3d6;
+  --immune: #4b2fb8;
+  --immune-soft: #ece6fd;
+
+  --shadow-card:
+    0 1px 2px rgba(20, 28, 43, 0.05), 0 4px 12px rgba(20, 28, 43, 0.04);
+  --shadow-floating:
+    0 12px 32px rgba(20, 28, 43, 0.16), 0 2px 8px rgba(20, 28, 43, 0.06);
+
+  --type-normal: #6d747c;
+  --type-normal-ink: #ffffff;
+  --type-fighting: #b82f53;
+  --type-fighting-ink: #ffffff;
+  --type-flying: #4b6fb8;
+  --type-flying-ink: #ffffff;
+  --type-poison: #8b46ab;
+  --type-poison-ink: #ffffff;
+  --type-ground: #a85626;
+  --type-ground-ink: #ffffff;
+  --type-rock: #7e6f46;
+  --type-rock-ink: #ffffff;
+  --type-bug: #577c12;
+  --type-bug-ink: #ffffff;
+  --type-ghost: #535fa3;
+  --type-ghost-ink: #ffffff;
+  --type-steel: #426d80;
+  --type-steel-ink: #ffffff;
+  --type-fire: #bf4b18;
+  --type-fire-ink: #ffffff;
+  --type-water: #2565ad;
+  --type-water-ink: #ffffff;
+  --type-grass: #2e7d32;
+  --type-grass-ink: #ffffff;
+  --type-electric: #f2c21a;
+  --type-electric-ink: #141c2b;
+  --type-psychic: #c73a50;
+  --type-psychic-ink: #ffffff;
+  --type-ice: #5ac4b8;
+  --type-ice-ink: #102424;
+  --type-dragon: #2957b8;
+  --type-dragon-ink: #ffffff;
+  --type-dark: #4a4256;
+  --type-dark-ink: #ffffff;
+  --type-fairy: #b3459d;
+  --type-fairy-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --rail-bg: #9b162a;
+    --rail-border: #76101f;
+    --rail-ink: #ffffff;
+    --rail-ink-muted: #ffecee;
+    --rail-hover: rgba(0, 0, 0, 0.24);
+
+    --bg: #0f141e;
+    --tray-bg: #0a0f17;
+    --surface: #182132;
+    --surface-elevated: #212d42;
+    --surface-subtle: #2c3a54;
+    --ink: #f2f5fb;
+    --ink-secondary: #b8c4d9;
+    --text-muted: #93a3bd;
+    --rule: #273247;
+    --rule-strong: #3d4d6b;
+
+    --logo-halo: radial-gradient(
+      ellipse at 50% 50%,
+      rgba(226, 236, 252, 0.22) 0%,
+      rgba(226, 236, 252, 0.05) 55%,
+      transparent 78%
+    );
+
+    --accent: #c42038;
+    --accent-hover: #da2d46;
+    --accent-text: #ff7a8c;
+    --on-accent: #ffffff;
+    --accent-soft: #3d1620;
+    --on-accent-soft: #fda4af;
+
+    --cobalt: #7ab0ff;
+    --on-cobalt: #0b1629;
+    --cobalt-soft: #1b2f52;
+    --on-cobalt-soft: #b8d4ff;
+    --cobalt-ring: rgba(122, 176, 255, 0.3);
+
+    --gold: #fde047;
+    --gold-soft: #3a2c0c;
+    --gold-border: #ca8a04;
+
+    --positive: #4ade9a;
+    --positive-soft: #113328;
+    --on-positive-soft: #6ee7b7;
+    --negative: #ff8093;
+    --negative-soft: #3d1620;
+    --on-negative-soft: #fda4af;
+    --warning: #fcd34d;
+    --warning-soft: #3a290c;
+    --immune: #c4b5fd;
+    --immune-soft: #291e4a;
+
+    --shadow-card:
+      0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 16px rgba(0, 0, 0, 0.24);
+    --shadow-floating:
+      0 14px 36px rgba(0, 0, 0, 0.55), 0 3px 10px rgba(0, 0, 0, 0.3);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-color: var(--rule-strong) transparent;
+  scrollbar-width: thin;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  caret-color: var(--cobalt);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-size: 0.875rem;
+}
+
+::selection {
+  background: var(--cobalt-soft);
+  color: var(--on-cobalt-soft);
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 2px;
+}
+
+.poketeam-rail {
+  transition:
+    background-color 220ms var(--ease-out),
+    border-color 220ms var(--ease-out);
+}
+
+.poketeam-rail :focus-visible {
+  outline-color: var(--rail-ink);
+}
+
+[data-rail-theme="emerald"] {
+  --rail-bg: #0d6944;
+  --rail-border: #084f32;
+}
+
+[data-rail-theme="sapphire"] {
+  --rail-bg: #18509a;
+  --rail-border: #113b73;
+}
+
+[data-rail-theme="sinnoh"] {
+  --rail-bg: #37457d;
+  --rail-border: #27325e;
+}
+
+[data-rail-theme="johto"] {
+  --rail-bg: #8a4a0c;
+  --rail-border: #693607;
+}
+
+[data-rail-theme="unova"] {
+  --rail-bg: #232c3d;
+  --rail-border: #151b26;
+}
+
+[data-rail-theme="kalos"] {
+  --rail-bg: #1b4ca3;
+  --rail-border: #13387a;
+}
+
+[data-rail-theme="alola"] {
+  --rail-bg: #a63919;
+  --rail-border: #7d2810;
+}
+
+[data-rail-theme="galar"] {
+  --rail-bg: #8a1c50;
+  --rail-border: #69133b;
+}
+
+[data-rail-theme="hisui"] {
+  --rail-bg: #125c62;
+  --rail-border: #0b4449;
+}
+
+[data-rail-theme="home"] {
+  --rail-bg: #0e665a;
+  --rail-border: #094d43;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-rail-theme="emerald"] {
+    --rail-bg: #0a5738;
+    --rail-border: #074029;
+  }
+
+  [data-rail-theme="sapphire"] {
+    --rail-bg: #13417e;
+    --rail-border: #0d2f5e;
+  }
+
+  [data-rail-theme="sinnoh"] {
+    --rail-bg: #2c3869;
+    --rail-border: #1f284d;
+  }
+
+  [data-rail-theme="johto"] {
+    --rail-bg: #733d08;
+    --rail-border: #572d05;
+  }
+
+  [data-rail-theme="unova"] {
+    --rail-bg: #18202e;
+    --rail-border: #0f151f;
+  }
+
+  [data-rail-theme="kalos"] {
+    --rail-bg: #153d85;
+    --rail-border: #0e2c63;
+  }
+
+  [data-rail-theme="alola"] {
+    --rail-bg: #8a2e13;
+    --rail-border: #69210c;
+  }
+
+  [data-rail-theme="galar"] {
+    --rail-bg: #731642;
+    --rail-border: #540f30;
+  }
+
+  [data-rail-theme="hisui"] {
+    --rail-bg: #0d4a50;
+    --rail-border: #08353a;
+  }
+
+  [data-rail-theme="home"] {
+    --rail-bg: #0b544a;
+    --rail-border: #073d36;
+  }
+}
+
+.poketeam-dex-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 640px;
+}
+
+.poketeam-logo-stage {
+  background-image: var(--logo-halo);
+}
+
+.poketeam-control {
+  touch-action: manipulation;
+  transition:
+    background-color var(--dur-press) ease,
+    border-color var(--dur-press) ease,
+    color var(--dur-press) ease,
+    opacity var(--dur-press) ease,
+    transform var(--dur-press) var(--ease-out);
+}
+
+.poketeam-control:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.poketeam-slot {
+  position: relative;
+  transition:
+    background-color var(--dur-ui) ease,
+    border-color var(--dur-ui) ease,
+    box-shadow var(--dur-ui) var(--ease-out),
+    opacity var(--dur-ui) ease,
+    transform var(--dur-ui) var(--ease-out);
+}
+
+.poketeam-slot[data-dragging="true"] {
+  opacity: 0.42;
+  transform: scale(0.96);
+}
+
+.poketeam-slot[data-drop-active="true"] {
+  border-color: var(--cobalt) !important;
+  box-shadow: 0 0 0 3px var(--cobalt-ring);
+}
+
+.poketeam-slot[data-dimmed="true"] {
+  opacity: 0.28;
+  filter: saturate(0.35);
+}
+
+.poketeam-slot[data-spotlight="true"] {
+  box-shadow:
+    0 0 0 2px var(--cobalt),
+    var(--shadow-card);
+}
+
+.poketeam-slot-sprite {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity var(--dur-ui) var(--ease-out),
+    transform var(--dur-ui) var(--ease-out);
+}
+
+@starting-style {
+  .poketeam-slot-sprite {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.poketeam-dex-card {
+  touch-action: manipulation;
+  transition:
+    background-color var(--dur-press) ease,
+    border-color var(--dur-press) ease,
+    opacity var(--dur-press) ease,
+    transform var(--dur-press) var(--ease-out);
+}
+
+.poketeam-dex-card:active {
+  transform: scale(0.97);
+}
+
+.poketeam-dex-card[data-dragging="true"] {
+  opacity: 0.44;
+  transform: scale(0.96);
+}
+
+.poketeam-sprite-lift {
+  transition: transform var(--dur-ui) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .poketeam-dex-card:hover .poketeam-sprite-lift,
+  .poketeam-slot-trigger:hover .poketeam-sprite-lift {
+    transform: translateY(-3px) scale(1.04);
+  }
+}
+
+.poketeam-popover {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transform-origin: top center;
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+@starting-style {
+  .poketeam-popover {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.95);
+  }
+}
+
+.poketeam-backdrop {
+  opacity: 1;
+  transition: opacity 220ms var(--ease-out);
+}
+
+@starting-style {
+  .poketeam-backdrop {
+    opacity: 0;
+  }
+}
+
+.poketeam-drawer {
+  transform: translateX(0);
+  transition: transform var(--dur-drawer) var(--ease-drawer);
+}
+
+@starting-style {
+  .poketeam-drawer {
+    transform: translateX(100%);
+  }
+}
+
+.poketeam-toast {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity var(--dur-toast) var(--ease-out),
+    transform var(--dur-toast) var(--ease-out);
+}
+
+@starting-style {
+  .poketeam-toast {
+    opacity: 0;
+    transform: translateY(100%) scale(0.96);
+  }
+}
+
+.poketeam-drop-trash {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    background-color var(--dur-press) ease,
+    border-color var(--dur-press) ease,
+    opacity var(--dur-ui) var(--ease-out),
+    transform var(--dur-ui) var(--ease-out);
+}
+
+@starting-style {
+  .poketeam-drop-trash {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.poketeam-drop-trash[data-drop-active="true"] {
+  border-color: var(--negative);
+  background: var(--negative-soft);
+}
+
+.poketeam-meter-fill {
+  transition: width 260ms var(--ease-in-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poketeam-control,
+  .poketeam-slot,
+  .poketeam-slot-sprite,
+  .poketeam-dex-card,
+  .poketeam-sprite-lift,
+  .poketeam-popover,
+  .poketeam-backdrop,
+  .poketeam-drawer,
+  .poketeam-toast,
+  .poketeam-drop-trash,
+  .poketeam-meter-fill {
+    transition-property: opacity, background-color, border-color, color;
+    transition-duration: 140ms;
+    transition-timing-function: ease;
+  }
+
+  .poketeam-control:active:not(:disabled),
+  .poketeam-dex-card:active,
+  .poketeam-slot[data-dragging="true"],
+  .poketeam-dex-card[data-dragging="true"] {
+    transform: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .poketeam-dex-card:hover .poketeam-sprite-lift,
+    .poketeam-slot-trigger:hover .poketeam-sprite-lift {
+      transform: none;
+    }
+  }
+}

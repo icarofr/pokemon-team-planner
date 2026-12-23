@@ -1,0 +1,52 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "allowedUnstableApis": [
+          "@effect/platform-browser/BrowserHttpClient",
+          "@effect/platform-node/NodeServices",
+          "@effect/vitest",
+          "effect/ai/McpProtocol",
+          "effect/ai/McpServer",
+          "effect/http/FetchHttpClient",
+          "effect/http/HttpRouter",
+          "effect/http-api/HttpApiBuilder",
+          "effect/http-api/HttpApiScalar",
+          "effect/rpc/RpcClient",
+          "effect/rpc/RpcGroup",
+          "effect/rpc/RpcSerialization",
+          "effect/rpc/RpcServer",
+          "effect/ui",
+          "effect/ui/Command",
+          "effect/ui/Component",
+          "effect/ui/Subscription",
+          "effect/ui/UiSchema",
+          "effect/ui/View",
+          "effect/ui/html",
+          "effect/ui/html/Html",
+          "effect/ui/html/HtmlCommand",
+          "effect/ui/html/HtmlHydrate",
+          "effect/ui/html/HtmlServer",
+          "effect/ui/html/testing",
+          "effect/ui/html/testing/HtmlLocator",
+          "effect/ui/html/testing/HtmlScene",
+          "effect/ui/kit",
+          "effect/ui/kit/Toggle",
+          "effect/ui/testing",
+          "effect/ui/testing/Locator"
+        ]
+      }
+    ]
+  },
+  "include": [
+    "src/**/*.ts",
+    "test/**/*.ts",
+    "vite.config.ts",
+    "effect-ui.ts",
+    "vitest.config.ts"
+  ]
+}

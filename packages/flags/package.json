@@ -1,0 +1,64 @@
+{
+  "name": "@poketeam/flags",
+  "version": "0.1.0",
+  "private": true,
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./memory": {
+      "types": "./src/memory.ts",
+      "import": "./dist/memory.js",
+      "default": "./dist/memory.js"
+    },
+    "./cloudflare": {
+      "types": "./src/cloudflare.ts",
+      "import": "./dist/cloudflare.js",
+      "default": "./dist/cloudflare.js"
+    }
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit -p tsconfig.json",
+    "typecheck:tsc": "tsc --noEmit -p tsconfig.json",
+    "typecheck:fast": "tsrs --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json",
+    "check": "pnpm run typecheck",
+    "pretest": "pnpm run --silent build"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@poketeam/core": "workspace:*",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.0",
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "ratStack": {
+    "cartridge": {
+      "job": "Evaluate typed planner feature flags with declared owners and expiry dates.",
+      "resources": {
+        "summary": "Cloudflare KV namespace for runtime feature flag overrides",
+        "sourcePath": "packages/flags/src/cloudflare.ts",
+        "exportName": "flagsKvNamespace"
+      },
+      "pullOut": "Switch the app flags seam to @poketeam/core/flags-off and remove @poketeam/flags.",
+      "systems": [
+        "flags"
+      ],
+      "retainedState": "Production retains KV overrides until drained."
+    }
+  }
+}

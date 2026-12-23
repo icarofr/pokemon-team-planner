@@ -1,0 +1,13 @@
+declare module "*.css";
+
+declare module "virtual:planner-effect-ui-assets" {
+  export interface EffectUiEntryAssets {
+    readonly entryScript: string;
+    readonly modulePreloads: readonly string[];
+    readonly stylesheets: readonly string[];
+  }
+
+  const assets: Readonly<Record<string, EffectUiEntryAssets>>;
+
+  export default assets;
+}

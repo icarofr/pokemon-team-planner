@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "allowedUnstableApis": [
+          "@effect/vitest",
+          "effect/Arbitrary",
+          "effect/testing/TestClock"
+        ]
+      }
+    ]
+  },
+  "include": ["src/**/*.ts", "src/**/*.json", "test/**/*.ts"]
+}

@@ -1,0 +1,159 @@
+import { describe, it } from "@effect/vitest";
+import { Effect } from "effect";
+import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
+
+import {
+  LoadVaultCmd,
+  RandomizeTeamCmd,
+  SaveTeamCmd,
+  SyncBrowserUrlCmd,
+} from "../src/client/planner/command.js";
+import { PlannerApp } from "../src/client/planner/component.js";
+import { PlannerMessage } from "../src/client/planner/message.js";
+import {
+  DEX_DRAG_MIME,
+  SLOT_DRAG_MIME,
+} from "../src/features/team-dock-view.js";
+
+describe("PlannerApp Effect UI scene & drag-and-drop", () => {
+  it.effect(
+    "selects a game, drags Pokémon onto specific slots, reorders via drag-and-drop, and updates live analysis",
+    () =>
+      Effect.gen(function* testDragAndDropScene() {
+        const scene = yield* HtmlScene.make(PlannerApp, {
+          initialMembers: [],
+        });
+
+        scene.expect(Locator.text("Select a game")).toExist();
+        scene.click(
+          HtmlLocator.role("button", {
+            name: "Plan team for Pokémon Scarlet and Pokémon Violet",
+          })
+        );
+        scene.resolve(SyncBrowserUrlCmd, PlannerMessage.NoOp());
+
+        const slot1 = HtmlLocator.role("listitem", {
+          name: "Empty team slot 1",
+        });
+
+        const slot3 = HtmlLocator.role("listitem", {
+          name: "Empty team slot 3",
+        });
+
+        scene.drop(slot1, {
+          data: { [DEX_DRAG_MIME]: "sprigatito" },
+        });
+        scene.resolve(SyncBrowserUrlCmd, PlannerMessage.NoOp());
+        scene
+          .expect(
+            HtmlLocator.role("listitem", { name: "Team slot 1: Sprigatito" })
+          )
+          .toExist();
+
+        scene.drop(slot3, {
+          data: { [DEX_DRAG_MIME]: "fuecoco" },
+        });
+        scene.resolve(SyncBrowserUrlCmd, PlannerMessage.NoOp());
+        scene
+          .expect(
+            HtmlLocator.role("listitem", { name: "Team slot 3: Fuecoco" })
+          )
+          .toExist();
+
+        scene.drop(
+          HtmlLocator.role("listitem", { name: "Team slot 1: Sprigatito" }),
+          {
+            data: { [SLOT_DRAG_MIME]: "2" },
+          }
+        );
+        scene.resolve(SyncBrowserUrlCmd, PlannerMessage.NoOp());
+
+        scene
+          .expect(
+            HtmlLocator.role("listitem", { name: "Team slot 1: Fuecoco" })
+          )
+          .toExist();
+        scene
+          .expect(
+            HtmlLocator.role("listitem", { name: "Team slot 3: Sprigatito" })
+          )
+          .toExist();
+        scene.expectNone();
+      })
+  );
+
+  it.effect(
+    "filters the Pokédex, dispatches RandomizeTeamCmd, and persists through Team Vault RPC commands",
+    () =>
+      Effect.gen(function* testFiltersAndVault() {
+        const scene = yield* HtmlScene.make(PlannerApp, {
+          initialGameSlug: "sv",
+          initialMembers: [{ slug: "meowscarada" }],
+        });
+
+        const searchInput = HtmlLocator.role("searchbox", {
+          name: "Search Pokémon",
+        });
+
+        scene.type(searchInput, "tinkaton");
+        scene
+          .expect(HtmlLocator.role("button", { name: "Add Tinkaton to team" }))
+          .toExist();
+
+        scene.click(HtmlLocator.role("button", { name: "Randomize" }));
+        scene.resolve(
+          RandomizeTeamCmd,
+          PlannerMessage.RandomizedTeam({
+            members: [{ slug: "sprigatito" }, { slug: "quaxly" }],
+          })
+        );
+        scene.resolve(SyncBrowserUrlCmd, PlannerMessage.NoOp());
+        scene
+          .expect(
+            HtmlLocator.role("listitem", { name: "Team slot 1: Sprigatito" })
+          )
+          .toExist();
+
+        scene.click(HtmlLocator.role("button", { name: "Team Vault" }));
+        scene.resolve(LoadVaultCmd, PlannerMessage.LoadedVault({ teams: [] }));
+        scene.expect(Locator.text("Save current team")).toExist();
+
+        const titleInput = HtmlLocator.placeholder("Team title");
+
+        scene.type(titleInput, "Paldea Run");
+        scene.click(HtmlLocator.role("button", { name: "Save to vault" }));
+        scene.resolve(
+          SaveTeamCmd,
+          PlannerMessage.SavedTeamSucceeded({
+            team: {
+              createdAtIso: "2026-12-22T00:00:00.000Z",
+              game: "sv",
+              id: "team_99",
+              members: [{ slug: "sprigatito" }, { slug: "quaxly" }],
+              shareHash: "#sv+sprigatito+quaxly",
+              title: "Paldea Run",
+            },
+          })
+        );
+        scene.expect(Locator.text("Paldea Run")).toExist();
+        scene.fireDocument("keydown", { key: "Escape" });
+        scene.expect(Locator.text("Save current team")).toBeAbsent();
+
+        scene.click(HtmlLocator.role("button", { name: "Clear" }));
+        scene.resolve(SyncBrowserUrlCmd, PlannerMessage.NoOp());
+        scene
+          .expect(HtmlLocator.role("listitem", { name: "Empty team slot 1" }))
+          .toExist();
+
+        scene.click(HtmlLocator.role("button", { name: "Undo" }));
+        scene.resolve(SyncBrowserUrlCmd, PlannerMessage.NoOp());
+        scene
+          .expect(
+            HtmlLocator.role("listitem", { name: "Team slot 1: Sprigatito" })
+          )
+          .toExist();
+        scene.expectNone();
+      })
+  );
+});
