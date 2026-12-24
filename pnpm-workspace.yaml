@@ -1,3 +1,5 @@
+verifyDepsBeforeRun: error
+
 packages:
   - "apps/*"
   - "packages/*"
@@ -7,4 +9,3 @@ allowBuilds:
   lefthook: true
   msgpackr-extract: true
   protobufjs: true
-  workerd: true

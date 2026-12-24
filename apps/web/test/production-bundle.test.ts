@@ -10,7 +10,9 @@ const FORBIDDEN_PROD_PATTERNS = [
   "devtoolsMcpRoute",
 ] as const;
 
-const MAX_APP_ENTRY_BYTES = 520_000;
+const MAX_APP_ENTRY_BYTES = 200_000;
+
+const MAX_CLIENT_CHUNK_BYTES = 500_000;
 
 const webRoot = new URL("..", import.meta.url).pathname;
 
@@ -49,23 +51,26 @@ describe("Production bundle hygiene & SPA per-game code splitting", () => {
 
         const assetNames = yield* fs.readDirectory(assetsDir);
         let appEntrySize = 0;
+        let maxChunkSize = 0;
 
         for (const name of assetNames) {
           if (name.endsWith(".js")) {
             const fullPath = path.join(assetsDir, name);
+            const info = yield* fs.stat(fullPath);
+            const size = Number(info.size);
 
             filesToAudit.push(fullPath);
+            maxChunkSize = Math.max(maxChunkSize, size);
 
             if (name.startsWith("app-effect-ui-")) {
-              const info = yield* fs.stat(fullPath);
-
-              appEntrySize = Number(info.size);
+              appEntrySize = size;
             }
           }
         }
 
         expect(appEntrySize).toBeGreaterThan(0);
         expect(appEntrySize).toBeLessThan(MAX_APP_ENTRY_BYTES);
+        expect(maxChunkSize).toBeLessThan(MAX_CLIENT_CHUNK_BYTES);
 
         const homeHtml = yield* fs.readFileString(
           path.join(clientDir, "index.html")
@@ -79,6 +84,9 @@ describe("Production bundle hygiene & SPA per-game code splitting", () => {
           path.join(clientDir, "plan/rby/index.html")
         );
 
+        expect(homeHtml).toMatch(
+          /rel="modulepreload"[^>]+effect-vendor-[A-Za-z0-9_-]+\.js/u
+        );
         expect(homeHtml).not.toMatch(
           /rel="modulepreload"[^>]+sv-[A-Za-z0-9_-]+\.js/u
         );

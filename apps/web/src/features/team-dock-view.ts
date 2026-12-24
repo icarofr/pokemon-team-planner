@@ -20,6 +20,15 @@ export { DEX_DRAG_MIME, SLOT_DRAG_MIME } from "./slot-card-view.js";
 
 type PlannerHtml = Html.H<PlannerMessageValue>;
 
+const PARTY_PIP_IDS = [
+  "slot-0",
+  "slot-1",
+  "slot-2",
+  "slot-3",
+  "slot-4",
+  "slot-5",
+] as const;
+
 const partyPips = (
   h: PlannerHtml,
   slots: readonly (TeamMemberSpecValue | null)[]
@@ -28,12 +37,14 @@ const partyPips = (
     .attr("aria-hidden", "true")
     .class("hidden items-center gap-1 sm:flex")
     .children(
-      ...slots.map((slot, index) =>
+      ...PARTY_PIP_IDS.map((pipId, index) =>
         h.span
-          .key(`pip-${index}`)
+          .key(pipId)
           .class(
             "h-2 w-2 rounded-full transition-colors duration-150",
-            slot === null ? "bg-rule-strong" : "bg-accent"
+            slots[index] === null || slots[index] === undefined
+              ? "bg-rule-strong"
+              : "bg-accent"
           )
       )
     );

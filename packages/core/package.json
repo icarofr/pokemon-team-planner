@@ -72,11 +72,12 @@
   "dependencies": {
     "@poketeam/capability": "workspace:*",
     "@xstate/effect": "1.0.0-beta.5",
-    "effect": "4.2.0",
+    "effect": "4.2.2",
     "xstate": "6.0.0-beta.12"
   },
   "devDependencies": {
-    "@effect/vitest": "4.2.0",
+    "@effect/platform-node": "4.2.2",
+    "@effect/vitest": "4.2.2",
     "@types/node": "24.19.4",
     "fast-check": "4.11.0",
     "typescript": "7.0.2",

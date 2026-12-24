@@ -26,7 +26,9 @@
           "effect/rpc/RpcClient",
           "effect/rpc/RpcGroup",
           "effect/rpc/RpcSerialization",
-          "effect/rpc/RpcServer",
+          "effect/rpc/RpcServer"
+        ],
+        "allowedExperimentalApis": [
           "effect/ui",
           "effect/ui/Command",
           "effect/ui/Component",

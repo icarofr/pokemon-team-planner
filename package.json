@@ -2,20 +2,22 @@
   "name": "pokemon-team-planner",
   "version": "0.1.0",
   "private": true,
-  "description": "Pokémon Team Planner rebuilt in Rat Stack: Effect 4, XState 6 with @xstate/effect, Effect UI, Alchemy infra, removable cartridges, and strict lint/typecheck fences.",
+  "description": "Pokémon Team Planner rebuilt in Rat Stack: Effect 4, XState 6 with @xstate/effect, Effect UI SPA, removable cartridges, and strict lint/typecheck fences.",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter @poketeam/web dev",
     "start": "pnpm --filter @poketeam/web start",
     "build": "turbo run build",
-    "check": "varlock load && turbo run typecheck typecheck-scripts --summarize && ultracite check && oxfmt --check .",
+    "check": "pnpm run lockfile:check && varlock load && turbo run typecheck typecheck-scripts check:landmines --summarize && ultracite check && oxfmt --check .",
+    "check:landmines": "node packages/core/scripts/check-landmines.ts",
     "cli": "turbo run build --filter=@poketeam/cli && node apps/cli/dist/cli.js",
     "env:check": "varlock load",
     "fix": "ultracite fix -A unicorn/prefer-spread -A unicorn/no-useless-spread -A unicorn/no-useless-undefined -A unicorn/prefer-negative-index -A typescript/prefer-includes -A unicorn/prefer-includes -A unicorn/prefer-regexp-test -A unicorn/prefer-single-call && oxfmt .",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "ultracite check && oxfmt --check .",
+    "lockfile:check": "pnpm --config.optimistic-repeat-install=false install --frozen-lockfile --offline --lockfile-only --ignore-scripts",
     "prepare": "effect-tsgo patch && if git rev-parse --git-dir >/dev/null 2>&1; then lefthook install; fi",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck typecheck-scripts",
@@ -26,11 +28,11 @@
     "typecheck-scripts": "effect-tsgo tsrs --noEmit -p tsconfig.json"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.2.0",
+    "@effect/platform-node": "4.2.2",
     "@effect/tsgo": "0.74.1",
     "@oxlint/plugins": "1.96.0",
     "@types/node": "24.19.4",
-    "effect": "4.2.0",
+    "effect": "4.2.2",
     "lefthook": "2.2.4",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
@@ -41,6 +43,18 @@
     "ultracite": "8.3.2",
     "varlock": "1.25.0",
     "vitest": "5.1.2"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "11.29.0",
+      "onFail": "warn"
+    },
+    "runtime": {
+      "name": "node",
+      "version": ">=24.18.0",
+      "onFail": "warn"
+    }
   },
   "engines": {
     "node": ">=24.18.0",

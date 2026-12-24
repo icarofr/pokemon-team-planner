@@ -22,7 +22,7 @@ const RawGame = Schema.Struct({
 
 const RawGamesMap = Schema.Record(Schema.String, RawGame);
 
-const gamesData = Schema.decodeUnknownSync(RawGamesMap)(rawGames);
+const gamesData = Schema.decodeSync(RawGamesMap)(rawGames);
 
 const formatGameName = (game: typeof RawGame.Type): string => {
   if (game.name !== undefined) {

@@ -1,8 +1,8 @@
 import { Schema } from "effect";
 
-export class TeamVaultUnavailableError extends Schema.TaggedError<TeamVaultUnavailableError>()(
-  "TeamVaultUnavailableError",
-  {
-    reason: Schema.NonEmptyString,
-  }
-) {}
+export class TeamVaultUnavailableError extends Schema.TaggedError<
+  TeamVaultUnavailableError,
+  { readonly brand: unique symbol }
+>()("TeamVaultUnavailableError", {
+  reason: Schema.NonEmptyString,
+}) {}

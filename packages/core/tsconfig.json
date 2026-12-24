@@ -6,12 +6,18 @@
       {
         "name": "@effect/language-service",
         "allowedUnstableApis": [
+          "@effect/platform-node/NodeRuntime",
+          "@effect/platform-node/NodeServices",
           "@effect/vitest",
           "effect/Arbitrary",
+          "effect/FileSystem",
+          "effect/Path",
+          "effect/process/ChildProcess",
+          "effect/process/ChildProcessSpawner",
           "effect/testing/TestClock"
         ]
       }
     ]
   },
-  "include": ["src/**/*.ts", "src/**/*.json", "test/**/*.ts"]
+  "include": ["src/**/*.ts", "src/**/*.json", "test/**/*.ts", "scripts/**/*.ts"]
 }

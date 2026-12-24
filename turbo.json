@@ -1,6 +1,7 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "globalDependencies": ["tsconfig.base.json"],
+  "globalPassThroughEnv": ["pnpm_config_pm_on_fail"],
   "tasks": {
     "typecheck": {
       "dependsOn": ["^build", "^typecheck"],
@@ -39,8 +40,17 @@
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
       "outputs": []
     },
+    "//#check:landmines": {
+      "cache": false,
+      "passThroughEnv": ["LANDMINES_BASE"],
+      "outputs": []
+    },
+    "//#lockfile:check": {
+      "cache": false,
+      "outputs": []
+    },
     "check": {
-      "dependsOn": ["typecheck"],
+      "dependsOn": ["//#check:landmines", "//#lockfile:check", "typecheck"],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
       "outputs": []
     },

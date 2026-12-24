@@ -325,7 +325,16 @@ export const analysisView = (
   }
 
   const sprites = buildSpriteLookup(game.slug, members);
-  const columns = splitIntoColumns(analysis.tallies, 2);
+
+  const [leftColumn = [], rightColumn = []] = splitIntoColumns(
+    analysis.tallies,
+    2
+  );
+
+  const columns = [
+    { id: "left", tallies: leftColumn },
+    { id: "right", tallies: rightColumn },
+  ] as const;
 
   return h.section
     .attr("aria-label", "Team type and HM analysis")
@@ -395,9 +404,9 @@ export const analysisView = (
           h.div
             .class("grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-2")
             .children(
-              ...columns.map((colTallies, colIdx) =>
+              ...columns.map((column) =>
                 h.div
-                  .key(`col-${colIdx}`)
+                  .key(column.id)
                   .class("flex flex-col")
                   .children(
                     h.div
@@ -414,7 +423,7 @@ export const analysisView = (
                     h.ol
                       .class("divide-y divide-rule")
                       .children(
-                        ...colTallies.map((tally) =>
+                        ...column.tallies.map((tally) =>
                           matchupRow(h, tally, sprites)
                         )
                       )

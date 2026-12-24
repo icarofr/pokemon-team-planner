@@ -1,0 +1,100 @@
+{
+  "packages/capability/test/execute-failure.test.ts": [
+    {
+      "budget": [
+        "test",
+        [
+          "generated programs succeed or fail consistently through HTTP, MCP, RPC, and CLI"
+        ],
+        "timeout",
+        "30000"
+      ],
+      "reason": "Waits for generated programs to run through HTTP, MCP, RPC, and CLI."
+    }
+  ],
+  "packages/capability/test/sandbox-lifetime.test.ts": [
+    {
+      "budget": [
+        "test",
+        [
+          "sandbox lifetime",
+          "bounds a synchronous infinite loop inside the child"
+        ],
+        "timeout",
+        "15000"
+      ],
+      "reason": "Waits for a real sandbox child to terminate an infinite synchronous computation."
+    },
+    {
+      "budget": [
+        "test",
+        [
+          "sandbox lifetime",
+          "enforces a child-side wall clock without a caller"
+        ],
+        "timeout",
+        "15000"
+      ],
+      "reason": "Waits for a real sandbox child to enforce its own deadline after the caller is gone."
+    },
+    {
+      "budget": [
+        "test",
+        [
+          "sandbox lifetime",
+          "escalates interruption and kills resistant descendants"
+        ],
+        "timeout",
+        "15000"
+      ],
+      "reason": "Waits for an interrupted sandbox subprocess and its resistant descendants to exit."
+    },
+    {
+      "budget": [
+        "test",
+        [
+          "sandbox lifetime",
+          "escalates scope close and kills resistant descendants"
+        ],
+        "timeout",
+        "15000"
+      ],
+      "reason": "Waits for scope release to terminate a real sandbox subprocess and its resistant descendants."
+    },
+    {
+      "budget": [
+        "test",
+        ["sandbox lifetime", "exits on stdin EOF"],
+        "timeout",
+        "15000"
+      ],
+      "reason": "Waits for a real sandbox subprocess to exit after its input closes."
+    },
+    {
+      "budget": [
+        "test",
+        [
+          "sandbox lifetime",
+          "survives SIGKILL of its parent without an orphan"
+        ],
+        "timeout",
+        "15000"
+      ],
+      "reason": "Waits for a real sandbox subprocess to exit after its parent receives SIGKILL."
+    }
+  ],
+  "packages/capability/test/sandbox-orphan.test.ts": [
+    {
+      "budget": [
+        "test",
+        [
+          "sandbox parent lifetime",
+          "`exits after SIGKILL of its parent while ${ name }`"
+        ],
+        "timeout",
+        "15000"
+      ],
+      "reason": "Waits for a real parent to announce its child, then for SIGKILL and orphan-exit observation."
+    }
+  ]
+}

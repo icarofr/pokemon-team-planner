@@ -8,7 +8,7 @@ export const flagsOffLayer = Layer.succeed(FeatureFlags, {
     const declaration = FLAG_BY_NAME.get(name);
 
     if (declaration === undefined) {
-      return yield* Effect.fail(new UnknownFlagError({ flag: name }));
+      return yield* new UnknownFlagError({ flag: name });
     }
 
     return declaration.defaultValue;

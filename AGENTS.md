@@ -7,7 +7,8 @@ This repository rebuilds the mainline Pokémon Team Planner in **Rat Stack** (`h
 - `pnpm install`: install workspace dependencies
 - `pnpm dev`: run `@poketeam/web` under Vite SSR + hydration with in-process Effect RPC backend and dev-only `/__rat/mcp`
 - `pnpm start`: run the built production Node server (`apps/web/dist/server/node-server.js`)
-- `pnpm check`: run `varlock load`, `effect-tsgo tsrs` typechecks across workspaces, type-aware `ultracite` + custom Rat Stack lint plugins, and `oxfmt --check`
+- `pnpm check`: run `pnpm run lockfile:check`, `varlock load`, `effect-tsgo tsrs` typechecks across workspaces, `check:landmines` budget verification, type-aware `ultracite` + custom Rat Stack lint plugins, and `oxfmt --check`
+- `pnpm check:landmines`: verify zero unrecorded test/schema-compile landmine budgets against `tools/oxlint/landmines/baseline.json`
 - `pnpm fix`: apply Oxfmt and safe lint fixes
 - `pnpm test`: run all Vitest suites across the workspace
 - `pnpm build`: compile all packages and prerendered web bundles

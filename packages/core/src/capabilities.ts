@@ -66,7 +66,7 @@ export const listDex = implement(
     const sections = getDexSectionsForGame(input.game);
 
     if (game === undefined || sections === undefined) {
-      return yield* Effect.fail(unknownGame(input.game));
+      return yield* unknownGame(input.game);
     }
 
     const picked =
@@ -111,15 +111,16 @@ export const getPokemon = implement(
     const game = getGameSummary(gameSlug);
 
     if (game === undefined) {
-      return yield* Effect.fail(unknownGame(gameSlug));
+      return yield* unknownGame(gameSlug);
     }
 
     const card = getPokemonForGame(gameSlug, input.slug);
 
     if (card === undefined) {
-      return yield* Effect.fail(
-        new UnknownPokemonError({ game: gameSlug, slug: input.slug })
-      );
+      return yield* new UnknownPokemonError({
+        game: gameSlug,
+        slug: input.slug,
+      });
     }
 
     return card;
@@ -145,7 +146,7 @@ export const randomizeTeam = implement(
     const game = getGameSummary(input.game);
 
     if (game === undefined) {
-      return yield* Effect.fail(unknownGame(input.game));
+      return yield* unknownGame(input.game);
     }
 
     const flags = yield* FeatureFlags;
@@ -167,11 +168,9 @@ export const randomizeTeam = implement(
     const analysis = analyzeTeamForGame(game.slug, members);
 
     if (analysis === undefined) {
-      return yield* Effect.fail(
-        new InvalidTeamError({
-          reason: `Could not analyze randomized team for "${game.slug}".`,
-        })
-      );
+      return yield* new InvalidTeamError({
+        reason: `Could not analyze randomized team for "${game.slug}".`,
+      });
     }
 
     const sink = yield* EventSink;
@@ -214,13 +213,11 @@ export const decodeTeamUrl = implement(
     const decoded = decodeTeamHash(input.hash);
 
     if (Option.isNone(decoded)) {
-      return yield* Effect.fail(
-        new InvalidShareHashError({
-          hash: input.hash,
-          reason:
-            "Share hash must start with a valid game slug, e.g. #sv+sprigatito+fuecoco.",
-        })
-      );
+      return yield* new InvalidShareHashError({
+        hash: input.hash,
+        reason:
+          "Share hash must start with a valid game slug, e.g. #sv+sprigatito+fuecoco.",
+      });
     }
 
     return decoded.value;

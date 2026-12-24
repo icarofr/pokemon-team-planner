@@ -116,6 +116,16 @@ export const effectUiPlugin = (): Plugin => {
                   new URL(path, import.meta.url).pathname,
                 ])
               ),
+              output: {
+                codeSplitting: {
+                  groups: [
+                    {
+                      name: "effect-vendor",
+                      test: /node_modules\/(?:effect|@effect)\//u,
+                    },
+                  ],
+                },
+              },
             },
           },
         },

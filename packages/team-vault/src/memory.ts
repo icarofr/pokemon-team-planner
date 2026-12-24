@@ -91,7 +91,7 @@ export const makeMemoryTeamVault = Effect.fnUntraced(function* makeVault(
     const found = state.records.get(id);
 
     if (found === undefined) {
-      return yield* Effect.fail(new SavedTeamNotFoundError({ id }));
+      return yield* new SavedTeamNotFoundError({ id });
     }
 
     return found;
@@ -122,7 +122,7 @@ export const makeMemoryTeamVault = Effect.fnUntraced(function* makeVault(
     });
 
     if (!removed) {
-      return yield* Effect.fail(new SavedTeamNotFoundError({ id }));
+      return yield* new SavedTeamNotFoundError({ id });
     }
 
     return yield* Effect.void;
