@@ -50,4 +50,9 @@
   --color-warning-soft: var(--warning-soft);
   --color-immune: var(--immune);
   --color-immune-soft: var(--immune-soft);
+
+  --color-chip-weak: var(--chip-weak);
+  --color-chip-immune: var(--chip-immune);
+  --color-chip-positive: var(--chip-positive);
+  --color-chip-ink: var(--chip-ink);
 }

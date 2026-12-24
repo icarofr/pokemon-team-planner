@@ -18,11 +18,6 @@
       "types": "./src/memory.ts",
       "import": "./dist/memory.js",
       "default": "./dist/memory.js"
-    },
-    "./cloudflare": {
-      "types": "./src/cloudflare.ts",
-      "import": "./dist/cloudflare.js",
-      "default": "./dist/cloudflare.js"
     }
   },
   "scripts": {
@@ -35,9 +30,7 @@
     "pretest": "pnpm run --silent build"
   },
   "dependencies": {
-    "@alchemy.run/cloudflare": "2.0.0-beta.87",
     "@poketeam/core": "workspace:*",
-    "alchemy": "2.0.0-beta.87",
     "effect": "4.2.0"
   },
   "devDependencies": {
@@ -49,16 +42,11 @@
   "ratStack": {
     "cartridge": {
       "job": "Evaluate typed planner feature flags with declared owners and expiry dates.",
-      "resources": {
-        "summary": "Cloudflare KV namespace for runtime feature flag overrides",
-        "sourcePath": "packages/flags/src/cloudflare.ts",
-        "exportName": "flagsKvNamespace"
-      },
       "pullOut": "Switch the app flags seam to @poketeam/core/flags-off and remove @poketeam/flags.",
       "systems": [
         "flags"
       ],
-      "retainedState": "Production retains KV overrides until drained."
+      "retainedState": "Flag overrides live in environment configuration; no persistent database state."
     }
   }
 }

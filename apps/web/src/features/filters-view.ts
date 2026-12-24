@@ -13,9 +13,12 @@ import type {
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { PlannerMessage } from "../client/planner/message.js";
+import { FilterFacet, PlannerMessage } from "../client/planner/message.js";
 import type { PlannerMessageValue } from "../client/planner/message.js";
-import type { PlannerModelValue } from "../client/planner/model.js";
+import type {
+  PlannerFiltersValue,
+  PlannerModelValue,
+} from "../client/planner/model.js";
 import { closeIcon, searchIcon, slidersIcon } from "./ui/icons.js";
 import { Toggle } from "./ui/toggle.js";
 import {
@@ -40,24 +43,27 @@ const tagLabels: readonly (readonly [PokemonTagFilterValue, string])[] = [
   ["mythical", "Mythical"],
 ];
 
-const countActiveFilters = (model: PlannerModelValue): number =>
-  (model.query.trim().length > 0 ? 1 : 0) +
-  model.includeTypes.length +
-  model.excludeTypes.length +
-  model.evolutionStages.length +
-  model.generations.length +
-  model.versions.length +
-  model.tags.length +
-  model.colors.length +
-  model.experienceGroups.length +
-  model.silhouettes.length +
-  model.hms.length +
-  (model.includeMiscForms ? 1 : 0);
+const countActiveFilters = (filters: PlannerFiltersValue): number =>
+  (filters.query.trim().length > 0 ? 1 : 0) +
+  filters.includeTypes.length +
+  filters.excludeTypes.length +
+  filters.evolutionStages.length +
+  filters.generations.length +
+  filters.versions.length +
+  filters.tags.length +
+  filters.colors.length +
+  filters.experienceGroups.length +
+  filters.silhouettes.length +
+  filters.hms.length +
+  (filters.includeMiscForms ? 1 : 0);
+
+const toggleFacetMsg = (facet: typeof FilterFacet.Type) =>
+  PlannerMessage.ToggledFilter({ facet });
 
 const activeFilterChips = (
   h: PlannerHtml,
   game: GameSummaryValue,
-  model: PlannerModelValue
+  filters: PlannerFiltersValue
 ): readonly View.Input<PlannerMessageValue>[] => {
   const chips: View.Input<PlannerMessageValue>[] = [];
 
@@ -78,12 +84,12 @@ const activeFilterChips = (
       .on("click", msg)
       .children(label, closeIcon(h, "h-3 w-3"));
 
-  for (const typeName of model.includeTypes) {
+  for (const typeName of filters.includeTypes) {
     chips.push(
       chip(
         `chip-inc-${typeName}`,
         capitalizeLabel(typeName),
-        PlannerMessage.ToggledIncludeTypeFilter({ typeName }),
+        toggleFacetMsg(FilterFacet.IncludeType({ typeName })),
         {
           backgroundColor: typeColorVar(typeName),
           color: typeInkVar(typeName),
@@ -92,37 +98,37 @@ const activeFilterChips = (
     );
   }
 
-  for (const typeName of model.excludeTypes) {
+  for (const typeName of filters.excludeTypes) {
     chips.push(
       chip(
         `chip-exc-${typeName}`,
         `Not ${capitalizeLabel(typeName)}`,
-        PlannerMessage.ToggledExcludeTypeFilter({ typeName })
+        toggleFacetMsg(FilterFacet.ExcludeType({ typeName }))
       )
     );
   }
 
-  for (const stage of model.evolutionStages) {
+  for (const stage of filters.evolutionStages) {
     chips.push(
       chip(
         `chip-evo-${stage}`,
         stageLabels[stage],
-        PlannerMessage.ToggledEvolutionFilter({ stage })
+        toggleFacetMsg(FilterFacet.Evolution({ stage }))
       )
     );
   }
 
-  for (const generation of model.generations) {
+  for (const generation of filters.generations) {
     chips.push(
       chip(
         `chip-gen-${generation}`,
         `Gen ${toRoman(generation)}`,
-        PlannerMessage.ToggledGenerationFilter({ generation })
+        toggleFacetMsg(FilterFacet.Generation({ generation }))
       )
     );
   }
 
-  for (const version of model.versions) {
+  for (const version of filters.versions) {
     const versionName =
       game.versions.find((v) => v.slug === version)?.name ??
       (version === "both" ? "All versions" : "Transfer-only");
@@ -131,65 +137,65 @@ const activeFilterChips = (
       chip(
         `chip-ver-${version}`,
         versionName,
-        PlannerMessage.ToggledVersionFilter({ version })
+        toggleFacetMsg(FilterFacet.Version({ version }))
       )
     );
   }
 
-  for (const tag of model.tags) {
+  for (const tag of filters.tags) {
     const label =
       tag === "gmax"
         ? "Gigantamax"
         : (tagLabels.find(([k]) => k === tag)?.[1] ?? tag);
 
     chips.push(
-      chip(`chip-tag-${tag}`, label, PlannerMessage.ToggledTagFilter({ tag }))
+      chip(`chip-tag-${tag}`, label, toggleFacetMsg(FilterFacet.Tag({ tag })))
     );
   }
 
-  for (const color of model.colors) {
+  for (const color of filters.colors) {
     chips.push(
       chip(
         `chip-col-${color}`,
         capitalizeLabel(color),
-        PlannerMessage.ToggledColorFilter({ color })
+        toggleFacetMsg(FilterFacet.Color({ color }))
       )
     );
   }
 
-  for (const group of model.experienceGroups) {
+  for (const group of filters.experienceGroups) {
     chips.push(
       chip(
         `chip-exp-${group}`,
         group,
-        PlannerMessage.ToggledExperienceFilter({ group })
+        toggleFacetMsg(FilterFacet.Experience({ group }))
       )
     );
   }
 
-  for (const silhouette of model.silhouettes) {
+  for (const silhouette of filters.silhouettes) {
     chips.push(
       chip(
         `chip-sil-${silhouette}`,
         `Shape ${silhouette}`,
-        PlannerMessage.ToggledSilhouetteFilter({ silhouette })
+        toggleFacetMsg(FilterFacet.Silhouette({ silhouette }))
       )
     );
   }
 
-  for (const hm of model.hms) {
+  for (const hm of filters.hms) {
     chips.push(
       chip(
         `chip-hm-${hm}`,
         formatHmLabel(hm),
-        PlannerMessage.ToggledHmFilter({ hm })
+        toggleFacetMsg(FilterFacet.Hm({ hm }))
       )
     );
   }
 
-  if (model.includeMiscForms) {
+  if (filters.includeMiscForms) {
     chips.push(
-      chip("chip-misc", "Misc. forms", PlannerMessage.ToggledMiscForms())
+      chip("chip-misc", "Misc. forms", toggleFacetMsg(FilterFacet.MiscForms()))
     );
   }
 
@@ -217,11 +223,12 @@ export const filtersView = (
   model: PlannerModelValue,
   shownCount: number
 ) => {
+  const { filters } = model;
   const chart = getTypeChartForGeneration(game.gen);
-  const activeCount = countActiveFilters(model);
+  const activeCount = countActiveFilters(filters);
 
   const nonQueryActiveCount =
-    activeCount - (model.query.trim().length > 0 ? 1 : 0);
+    activeCount - (filters.query.trim().length > 0 ? 1 : 0);
 
   const gens: number[] = [];
 
@@ -267,11 +274,11 @@ export const filtersView = (
                 placeholder: "Search Pokémon",
                 type: "search",
               })
-              .value(model.query)
+              .value(filters.query)
               .on("input", ({ value }) =>
                 PlannerMessage.UpdatedQuery({ value })
               ),
-            model.query.length === 0
+            filters.query.length === 0
               ? h.kbd
                   .attr("aria-hidden", "true")
                   .class(
@@ -302,8 +309,8 @@ export const filtersView = (
                 : false
             ),
             Toggle(h, {
-              onToggle: () => PlannerMessage.ToggledMiscForms(),
-              props: { pressed: model.includeMiscForms },
+              onToggle: () => toggleFacetMsg(FilterFacet.MiscForms()),
+              props: { pressed: filters.includeMiscForms },
             }).children("Misc. forms"),
             activeCount > 0
               ? h.button
@@ -320,7 +327,7 @@ export const filtersView = (
         ? h.div
             .attr("aria-label", "Active filters")
             .class("flex flex-wrap items-center gap-1.5 px-1")
-            .children(...activeFilterChips(h, game, model))
+            .children(...activeFilterChips(h, game, filters))
         : false,
       model.filtersOpen
         ? h.div
@@ -332,13 +339,13 @@ export const filtersView = (
                 h,
                 "Include types",
                 chart.orderedTypes.map((typeName) => {
-                  const active = model.includeTypes.includes(typeName);
+                  const active = filters.includeTypes.includes(typeName);
 
                   return Toggle(h, {
                     class: "h-7 gap-1.5 px-2.5 text-xs",
                     element: h.button.key(`inc-${typeName}`),
                     onToggle: () =>
-                      PlannerMessage.ToggledIncludeTypeFilter({ typeName }),
+                      toggleFacetMsg(FilterFacet.IncludeType({ typeName })),
                     props: { pressed: active },
                   })
                     .style(
@@ -365,14 +372,14 @@ export const filtersView = (
                 h,
                 "Exclude types",
                 chart.orderedTypes.map((typeName) => {
-                  const active = model.excludeTypes.includes(typeName);
+                  const active = filters.excludeTypes.includes(typeName);
 
                   return Toggle(h, {
                     class:
                       "h-7 gap-1.5 px-2.5 text-xs data-[pressed]:border-negative data-[pressed]:bg-negative-soft data-[pressed]:text-on-negative-soft data-[pressed]:line-through",
                     element: h.button.key(`exc-${typeName}`),
                     onToggle: () =>
-                      PlannerMessage.ToggledExcludeTypeFilter({ typeName }),
+                      toggleFacetMsg(FilterFacet.ExcludeType({ typeName })),
                     props: { pressed: active },
                   }).children(
                     h.span
@@ -391,8 +398,8 @@ export const filtersView = (
                     class: "h-7 px-3 text-xs",
                     element: h.button.key(`evo-${stage}`),
                     onToggle: () =>
-                      PlannerMessage.ToggledEvolutionFilter({ stage }),
-                    props: { pressed: model.evolutionStages.includes(stage) },
+                      toggleFacetMsg(FilterFacet.Evolution({ stage })),
+                    props: { pressed: filters.evolutionStages.includes(stage) },
                   }).children(stageLabels[stage])
                 )
               ),
@@ -404,8 +411,10 @@ export const filtersView = (
                     class: "h-7 px-2.5 font-mono text-xs",
                     element: h.button.key(`gen-${generation}`),
                     onToggle: () =>
-                      PlannerMessage.ToggledGenerationFilter({ generation }),
-                    props: { pressed: model.generations.includes(generation) },
+                      toggleFacetMsg(FilterFacet.Generation({ generation })),
+                    props: {
+                      pressed: filters.generations.includes(generation),
+                    },
                   }).children(`Gen ${toRoman(generation)}`)
                 )
               ),
@@ -415,10 +424,10 @@ export const filtersView = (
                       class: "h-7 px-3 text-xs",
                       element: h.button.key("ver-both"),
                       onToggle: () =>
-                        PlannerMessage.ToggledVersionFilter({
-                          version: "both",
-                        }),
-                      props: { pressed: model.versions.includes("both") },
+                        toggleFacetMsg(
+                          FilterFacet.Version({ version: "both" })
+                        ),
+                      props: { pressed: filters.versions.includes("both") },
                     }).children(
                       game.versions.length > 2
                         ? "All versions"
@@ -429,11 +438,11 @@ export const filtersView = (
                         class: "h-7 px-3 text-xs",
                         element: h.button.key(`ver-${version.slug}`),
                         onToggle: () =>
-                          PlannerMessage.ToggledVersionFilter({
-                            version: version.slug,
-                          }),
+                          toggleFacetMsg(
+                            FilterFacet.Version({ version: version.slug })
+                          ),
                         props: {
-                          pressed: model.versions.includes(version.slug),
+                          pressed: filters.versions.includes(version.slug),
                         },
                       }).children(version.name)
                     ),
@@ -442,11 +451,13 @@ export const filtersView = (
                           class: "h-7 px-3 text-xs",
                           element: h.button.key("ver-transfer"),
                           onToggle: () =>
-                            PlannerMessage.ToggledVersionFilter({
-                              version: `transfer_${game.slug}`,
-                            }),
+                            toggleFacetMsg(
+                              FilterFacet.Version({
+                                version: `transfer_${game.slug}`,
+                              })
+                            ),
                           props: {
-                            pressed: model.versions.includes(
+                            pressed: filters.versions.includes(
                               `transfer_${game.slug}`
                             ),
                           },
@@ -459,8 +470,8 @@ export const filtersView = (
                   Toggle(h, {
                     class: "h-7 px-3 text-xs",
                     element: h.button.key(`tag-${tag}`),
-                    onToggle: () => PlannerMessage.ToggledTagFilter({ tag }),
-                    props: { pressed: model.tags.includes(tag) },
+                    onToggle: () => toggleFacetMsg(FilterFacet.Tag({ tag })),
+                    props: { pressed: filters.tags.includes(tag) },
                   }).children(label)
                 ),
                 game.gmax
@@ -468,8 +479,8 @@ export const filtersView = (
                       class: "h-7 px-3 text-xs",
                       element: h.button.key("tag-gmax"),
                       onToggle: () =>
-                        PlannerMessage.ToggledTagFilter({ tag: "gmax" }),
-                      props: { pressed: model.tags.includes("gmax") },
+                        toggleFacetMsg(FilterFacet.Tag({ tag: "gmax" })),
+                      props: { pressed: filters.tags.includes("gmax") },
                     }).children("Gigantamax")
                   : false,
               ]),
@@ -481,8 +492,8 @@ export const filtersView = (
                     class: "h-7 px-2.5 text-xs",
                     element: h.button.key(`col-${color}`),
                     onToggle: () =>
-                      PlannerMessage.ToggledColorFilter({ color }),
-                    props: { pressed: model.colors.includes(color) },
+                      toggleFacetMsg(FilterFacet.Color({ color })),
+                    props: { pressed: filters.colors.includes(color) },
                   }).children(capitalizeLabel(color))
                 )
               ),
@@ -494,8 +505,10 @@ export const filtersView = (
                     class: "h-7 px-2.5 text-xs",
                     element: h.button.key(`exp-${group}`),
                     onToggle: () =>
-                      PlannerMessage.ToggledExperienceFilter({ group }),
-                    props: { pressed: model.experienceGroups.includes(group) },
+                      toggleFacetMsg(FilterFacet.Experience({ group })),
+                    props: {
+                      pressed: filters.experienceGroups.includes(group),
+                    },
                   }).children(group)
                 )
               ),
@@ -509,8 +522,10 @@ export const filtersView = (
                       .key(`silhouette-${silhouette}`)
                       .attr("aria-label", `Body silhouette ${silhouette}`),
                     onToggle: () =>
-                      PlannerMessage.ToggledSilhouetteFilter({ silhouette }),
-                    props: { pressed: model.silhouettes.includes(silhouette) },
+                      toggleFacetMsg(FilterFacet.Silhouette({ silhouette })),
+                    props: {
+                      pressed: filters.silhouettes.includes(silhouette),
+                    },
                   }).children(
                     h.img.attrs({
                       alt: `Silhouette ${silhouette}`,
@@ -532,8 +547,8 @@ export const filtersView = (
                       Toggle(h, {
                         class: "h-7 px-2.5 text-xs",
                         element: h.button.key(`hm-${hm}`),
-                        onToggle: () => PlannerMessage.ToggledHmFilter({ hm }),
-                        props: { pressed: model.hms.includes(hm) },
+                        onToggle: () => toggleFacetMsg(FilterFacet.Hm({ hm })),
+                        props: { pressed: filters.hms.includes(hm) },
                       }).children(formatHmLabel(hm))
                     )
                   )

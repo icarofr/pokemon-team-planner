@@ -1,6 +1,6 @@
 # ADR-0001: Cartridge Storage Primitives and Surface Seams
 
-- **Status**: Accepted
+- **Status**: Partially superseded by [ADR-0002](./ADR-0002-self-hosted-homelab-and-cut-cloud-infra.md) (Cloudflare & file adapters cut for self-hosted homelab)
 - **Date**: 2026-12-23
 
 ## Context

@@ -177,7 +177,11 @@ export const encodeTeamUrlContract = defineContract("encodeTeamUrl", {
   },
   description:
     "Encode a game and team roster (including shiny, gender, and Tera modifiers) into a compact shareable URL hash.",
-  failure: Schema.Union([UnknownGameError, InvalidTeamError]),
+  failure: Schema.Union([
+    UnknownGameError,
+    UnknownPokemonError,
+    InvalidTeamError,
+  ]),
   guide: {
     example: { game: "sv", members: [{ slug: "sprigatito" }] },
     job: "Create a shareable URL hash for a team",
@@ -365,7 +369,7 @@ export const getFlagContract = defineContract("getFlag", {
     "Evaluate one declared feature flag for an optional subject identifier.",
   failure: UnknownFlagError,
   guide: {
-    example: { name: "dragAndDropReorder" },
+    example: { name: "smartRandomizer" },
     job: "Evaluate one planner feature flag",
   },
   http: { method: "POST", path: "/getFlag" },
@@ -384,22 +388,6 @@ export const publicWebContracts = [
   randomizeTeamContract,
   encodeTeamUrlContract,
   decodeTeamUrlContract,
-  listFlagsContract,
-  getFlagContract,
-] as const;
-
-export const browserRpcContracts = publicWebContracts;
-
-export const readOnlyContracts = [
-  listGamesContract,
-  listDexContract,
-  getPokemonContract,
-  analyzeTeamContract,
-  randomizeTeamContract,
-  encodeTeamUrlContract,
-  decodeTeamUrlContract,
-  getSavedTeamContract,
-  listSavedTeamsContract,
   listFlagsContract,
   getFlagContract,
 ] as const;

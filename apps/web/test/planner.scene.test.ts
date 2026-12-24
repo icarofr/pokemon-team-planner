@@ -5,6 +5,7 @@ import { Locator } from "effect/ui/testing";
 
 import { GamePickerApp } from "../src/client/game-picker/component.js";
 import {
+  CopyShareUrlCmd,
   LoadVaultCmd,
   RandomizeTeamCmd,
   SaveTeamCmd,
@@ -213,6 +214,10 @@ describe("MPA GamePickerApp and PlannerApp Effect UI scenes", () => {
             HtmlLocator.role("listitem", { name: "Team slot 1: Meowscarada" })
           )
           .toExist();
+
+        scene.click(HtmlLocator.role("button", { name: "Share" }));
+        scene.resolve(CopyShareUrlCmd, PlannerMessage.FailedCopyShareLink());
+        scene.expect(Locator.text("Clipboard unavailable")).toExist();
         scene.expectNone();
       })
   );

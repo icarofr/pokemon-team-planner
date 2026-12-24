@@ -1,10 +1,10 @@
 import { toRpcGroup } from "@poketeam/capability/rpc-group";
-import { browserRpcContracts } from "@poketeam/core/contracts";
+import { publicWebContracts } from "@poketeam/core/contracts";
 import { Context, Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 
-export const plannerRpcGroup = toRpcGroup(browserRpcContracts);
+export const plannerRpcGroup = toRpcGroup(publicWebContracts);
 
 export const plannerRpcProtocol = RpcClient.layerProtocolHttp({
   url: "/rpc",

@@ -5,17 +5,13 @@ import { Predicate, Schema } from "effect";
 import { defineConfig } from "vite";
 
 import { effectUiEntries, effectUiPlugin } from "./effect-ui.js";
+import { isApiRoute, isDevOnlyRoute } from "./src/server/routes.js";
 import { websiteBuildPlugin } from "./website-build.js";
 
 type FetchFn = (request: Request) => Promise<Response>;
 
 const isBackendPath = (pathname: string) =>
-  pathname === "/rpc" ||
-  pathname.startsWith("/rpc/") ||
-  pathname === "/openapi.json" ||
-  pathname === "/__rat" ||
-  pathname.startsWith("/__rat/") ||
-  pathname.startsWith("/api/");
+  isApiRoute(pathname) || isDevOnlyRoute(pathname);
 
 const isStaticAssetPath = (pathname: string) =>
   pathname.startsWith("/img/") ||
@@ -39,7 +35,6 @@ export default defineConfig({
   appType: "mpa",
   build: {
     outDir: "dist/client",
-    rolldownOptions: { external: [/^cloudflare:/u] },
   },
   optimizeDeps: {
     entries: Object.values(effectUiEntries),

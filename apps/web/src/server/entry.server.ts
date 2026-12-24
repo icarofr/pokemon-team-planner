@@ -3,11 +3,19 @@ import {
   listAllGames,
   publicWebCapabilities,
 } from "@poketeam/core";
+import { DEFAULT_PUBLIC_ORIGIN } from "@poketeam/core/config";
 import { Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 
 import { createPlannerRoutes, rewriteApiRequest } from "./backend.js";
 import { renderGamePickerHtml, renderPlannerHtml } from "./render.js";
+import {
+  isApiRoute,
+  isDevOnlyRoute,
+  isHealthRoute,
+  normalizePublicOrigin,
+  parsePlanGameSlug,
+} from "./routes.js";
 import { serverCartridgesLayer } from "./seams.js";
 
 const apiRoutes = createPlannerRoutes(publicWebCapabilities).pipe(
@@ -18,25 +26,39 @@ const apiWebHandler = HttpRouter.toWebHandler(apiRoutes, {
   disableLogger: true,
 });
 
-const isApiRoute = (pathname: string): boolean =>
-  pathname === "/rpc" ||
-  pathname.startsWith("/rpc/") ||
-  pathname === "/openapi.json" ||
-  pathname.startsWith("/api/");
+const SECURITY_HEADERS = {
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-content-type-options": "nosniff",
+} as const;
 
-const parsePlanGameSlug = (pathname: string): string | undefined => {
-  const match = /^\/plan\/(?<game>[a-z0-9_]+)\/?$/iu.exec(pathname);
-
-  return match?.groups?.game;
-};
-
-const htmlResponse = (html: string, status = 200): Response =>
-  new Response(html, {
+const htmlResponse = (html: string, method: string, status = 200): Response =>
+  new Response(method === "HEAD" ? null : html, {
     headers: {
+      ...SECURITY_HEADERS,
       "cache-control": "no-cache",
       "content-type": "text/html; charset=utf-8",
     },
     status,
+  });
+
+const healthResponse = (method: string): Response =>
+  new Response(method === "HEAD" ? null : JSON.stringify({ status: "ok" }), {
+    headers: {
+      ...SECURITY_HEADERS,
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8",
+    },
+    status: 200,
+  });
+
+const methodNotAllowedResponse = (): Response =>
+  new Response("Method Not Allowed", {
+    headers: {
+      ...SECURITY_HEADERS,
+      allow: "GET, HEAD",
+      "content-type": "text/plain; charset=utf-8",
+    },
+    status: 405,
   });
 
 const styledShellPage = (options: {
@@ -81,8 +103,8 @@ const styledShellPage = (options: {
 </html>`;
 
 const openApiDocsHtml = styledShellPage({
-  body: `<p>Public planning capabilities are projected from one typed Effect Schema contract onto Browser RPC and HTTP/OpenAPI 3.1. Personal web squads stay private on each visitor's device via the browser Team Vault adapter; CLI, MCP, and Code Mode surfaces mount full SQLite/D1 vault CRUD.</p>
-        <p>Endpoints: <code>GET /openapi.json</code> · <code>POST /rpc</code> · <code>POST /api/*</code></p>
+  body: `<p>Public planning capabilities are projected from one typed Effect Schema contract onto Browser RPC, WebMCP, and HTTP/OpenAPI 3.1. Personal web squads stay private on each visitor's device via the browser Team Vault adapter; CLI, MCP, and Code Mode surfaces mount durable SQLite vault CRUD.</p>
+        <p>Endpoints: <code>GET /healthz</code> · <code>GET /openapi.json</code> · <code>POST /rpc</code> · <code>POST /api/*</code></p>
         <div class="actions">
           <a class="btn btn-primary" href="/openapi.json">OpenAPI 3.1 JSON</a>
           <a class="btn btn-secondary" href="/">Back to Planner</a>
@@ -91,12 +113,24 @@ const openApiDocsHtml = styledShellPage({
   title: "API — Pokémon Team Planner",
 });
 
-export const handlePlannerRequest = Effect.fn("web.handlePlannerRequest")(
-  function* handlePlannerRequest(request: Request) {
-    const url = new URL(request.url);
+const notFoundHtml = styledShellPage({
+  body: `<p>That planner route does not exist.</p>
+        <div class="actions"><a class="btn btn-primary" href="/">Back to Game Picker</a></div>`,
+  heading: "Page not found",
+  title: "404 — Pokémon Team Planner",
+});
 
-    if (url.pathname === "/docs" || url.pathname === "/docs/") {
-      return htmlResponse(openApiDocsHtml, 200);
+export const handlePlannerRequest = Effect.fn("web.handlePlannerRequest")(
+  function* handlePlannerRequest(
+    request: Request,
+    publicOrigin: string = DEFAULT_PUBLIC_ORIGIN
+  ) {
+    const url = new URL(request.url);
+    const method = request.method.toUpperCase();
+    const origin = normalizePublicOrigin(publicOrigin);
+
+    if (isDevOnlyRoute(url.pathname)) {
+      return htmlResponse(notFoundHtml, method, 404);
     }
 
     if (isApiRoute(url.pathname)) {
@@ -108,15 +142,27 @@ export const handlePlannerRequest = Effect.fn("web.handlePlannerRequest")(
       }).pipe(Effect.catch((error) => Effect.succeed(error)));
     }
 
-    if (url.pathname === "/") {
-      const html = yield* renderGamePickerHtml().pipe(Effect.orDie);
+    if (method !== "GET" && method !== "HEAD") {
+      return methodNotAllowedResponse();
+    }
 
-      return htmlResponse(html, 200);
+    if (isHealthRoute(url.pathname)) {
+      return healthResponse(method);
+    }
+
+    if (url.pathname === "/docs" || url.pathname === "/docs/") {
+      return htmlResponse(openApiDocsHtml, method, 200);
+    }
+
+    if (url.pathname === "/") {
+      const html = yield* renderGamePickerHtml(origin).pipe(Effect.orDie);
+
+      return htmlResponse(html, method, 200);
     }
 
     if (url.pathname === "/plan" || url.pathname === "/plan/") {
       return new Response(null, {
-        headers: { location: "/" },
+        headers: { ...SECURITY_HEADERS, location: "/" },
         status: 302,
       });
     }
@@ -132,27 +178,23 @@ export const handlePlannerRequest = Effect.fn("web.handlePlannerRequest")(
             heading: "Unknown game",
             title: "404 — Pokémon Team Planner",
           }),
+          method,
           404
         );
       }
 
-      const html = yield* renderPlannerHtml({
-        gameSlug,
-        initialMembers: [],
-      }).pipe(Effect.orDie);
+      const html = yield* renderPlannerHtml(
+        {
+          gameSlug,
+          initialMembers: [],
+        },
+        origin
+      ).pipe(Effect.orDie);
 
-      return htmlResponse(html, 200);
+      return htmlResponse(html, method, 200);
     }
 
-    return htmlResponse(
-      styledShellPage({
-        body: `<p>That planner route does not exist.</p>
-        <div class="actions"><a class="btn btn-primary" href="/">Back to Game Picker</a></div>`,
-        heading: "Page not found",
-        title: "404 — Pokémon Team Planner",
-      }),
-      404
-    );
+    return htmlResponse(notFoundHtml, method, 404);
   }
 );
 

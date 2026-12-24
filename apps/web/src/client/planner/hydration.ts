@@ -1,6 +1,7 @@
-import { Cause, Effect, Queue, Schema, Stream } from "effect";
+import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
 import { HtmlHydrate } from "effect/ui/html";
 
+import { detectWebMcpContext, registerPlannerWebMcp } from "../web-mcp.js";
 import { plannerCommandsLayer } from "./command.js";
 import { PlannerApp } from "./component.js";
 import { DexRevealStream, PlannerHashStream } from "./location.js";
@@ -10,6 +11,9 @@ import { PlannerHandoff, plannerHandoffId, plannerRootId } from "./model.js";
 const decodeHandoff = Schema.decodeEffect(
   Schema.fromJsonString(PlannerHandoff)
 );
+
+const createWebMcpAbortController = (): AbortController =>
+  new AbortController();
 
 const createDexRevealStream = (
   container: HTMLElement
@@ -107,6 +111,22 @@ export const hydratePlanner = Effect.fn("hydratePlanner")(
       !browser.location.hash.startsWith("#dex-")
     ) {
       root.send(PlannerMessage.SyncedLocation({ hash: browser.location.hash }));
+    }
+
+    const webMcpContext = detectWebMcpContext(browser.navigator);
+
+    if (Option.isSome(webMcpContext)) {
+      const controller = yield* Effect.acquireRelease(
+        Effect.sync(createWebMcpAbortController),
+        (abortController) =>
+          Effect.sync(() => {
+            abortController.abort();
+          })
+      );
+
+      yield* registerPlannerWebMcp(webMcpContext.value, controller.signal).pipe(
+        Effect.ignore
+      );
     }
 
     container.dataset.hydrated = "true";

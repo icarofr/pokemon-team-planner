@@ -15,7 +15,6 @@
     "fix": "ultracite fix -A unicorn/prefer-spread -A unicorn/no-useless-spread -A unicorn/no-useless-undefined -A unicorn/prefer-negative-index -A typescript/prefer-includes -A unicorn/prefer-includes -A unicorn/prefer-regexp-test -A unicorn/prefer-single-call && oxfmt .",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "infra:plan": "pnpm --filter @poketeam/infra plan",
     "lint": "ultracite check && oxfmt --check .",
     "prepare": "effect-tsgo patch && if git rev-parse --git-dir >/dev/null 2>&1; then lefthook install; fi",
     "test": "turbo run test",

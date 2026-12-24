@@ -30,6 +30,38 @@ export const VaultState = UiSchema.TaggedEnum({
 
 export type VaultStateValue = typeof VaultState.Type;
 
+export const PlannerFilters = Schema.Struct({
+  colors: Schema.Array(PokemonColor),
+  evolutionStages: Schema.Array(EvolutionStage),
+  excludeTypes: Schema.Array(PokemonTypeName),
+  experienceGroups: Schema.Array(ExperienceGroup),
+  generations: Schema.Array(Schema.Int),
+  hms: Schema.Array(Schema.String),
+  includeMiscForms: Schema.Boolean,
+  includeTypes: Schema.Array(PokemonTypeName),
+  query: Schema.String,
+  silhouettes: Schema.Array(Schema.Int),
+  tags: Schema.Array(PokemonTagFilter),
+  versions: Schema.Array(Schema.String),
+});
+
+export type PlannerFiltersValue = typeof PlannerFilters.Type;
+
+export const emptyPlannerFilters: PlannerFiltersValue = {
+  colors: [],
+  evolutionStages: [],
+  excludeTypes: [],
+  experienceGroups: [],
+  generations: [],
+  hms: [],
+  includeMiscForms: false,
+  includeTypes: [],
+  query: "",
+  silhouettes: [],
+  tags: [],
+  versions: [],
+};
+
 export const PlannerProps = Schema.Struct({
   gameSlug: Schema.NonEmptyString,
   initialMembers: Schema.Array(TeamMemberSpec),
@@ -39,38 +71,27 @@ export type PlannerPropsValue = typeof PlannerProps.Type;
 
 export const PlannerModel = Schema.Struct({
   analysisOpen: Schema.Boolean,
-  colors: Schema.Array(PokemonColor),
   dexVisibleLimits: Schema.Record(Schema.String, Schema.Int),
   dragSource: DragSource,
-  evolutionStages: Schema.Array(EvolutionStage),
-  excludeTypes: Schema.Array(PokemonTypeName),
-  experienceGroups: Schema.Array(ExperienceGroup),
+  filters: PlannerFilters,
   filtersOpen: Schema.Boolean,
   gameSlug: Schema.NonEmptyString,
-  generations: Schema.Array(Schema.Int),
   highlightedSlug: Schema.NullOr(Schema.String),
-  hms: Schema.Array(Schema.String),
   hoverDropSlot: Schema.NullOr(Schema.Int),
   hoverTrash: Schema.Boolean,
-  includeMiscForms: Schema.Boolean,
-  includeTypes: Schema.Array(PokemonTypeName),
   openTeraSlot: Schema.NullOr(Schema.Int),
   preferTypeDiversity: Schema.Boolean,
   previousSlots: Schema.NullOr(Schema.Array(Schema.NullOr(TeamMemberSpec))),
-  query: Schema.String,
   saveNotes: Schema.String,
   saveTitle: Schema.String,
   savingTeam: Schema.Boolean,
-  silhouettes: Schema.Array(Schema.Int),
   slots: Schema.Array(Schema.NullOr(TeamMemberSpec)),
-  tags: Schema.Array(PokemonTagFilter),
   toast: Schema.NullOr(Schema.String),
   toastId: Schema.Int,
   toastUndoable: Schema.Boolean,
   togglesVisible: Schema.Boolean,
   vaultOpen: Schema.Boolean,
   vaultState: VaultState,
-  versions: Schema.Array(Schema.String),
 });
 
 export type PlannerModelValue = typeof PlannerModel.Type;
@@ -123,89 +144,78 @@ export const initialPlannerModel = (
   props: PlannerPropsValue
 ): PlannerModelValue => ({
   analysisOpen: true,
-  colors: [],
   dexVisibleLimits: {},
   dragSource: DragSource.None(),
-  evolutionStages: [],
-  excludeTypes: [],
-  experienceGroups: [],
+  filters: emptyPlannerFilters,
   filtersOpen: false,
   gameSlug: props.gameSlug,
-  generations: [],
   highlightedSlug: null,
-  hms: [],
   hoverDropSlot: null,
   hoverTrash: false,
-  includeMiscForms: false,
-  includeTypes: [],
   openTeraSlot: null,
   preferTypeDiversity: true,
   previousSlots: null,
-  query: "",
   saveNotes: "",
   saveTitle: "",
   savingTeam: false,
-  silhouettes: [],
   slots: fillSlotsFromMembers(props.initialMembers),
-  tags: [],
   toast: null,
   toastId: 0,
   toastUndoable: false,
   togglesVisible: true,
   vaultOpen: false,
   vaultState: VaultState.Idle(),
-  versions: [],
 });
 
-export const buildFiltersFromModel = (
-  model: PlannerModelValue
+export const buildTeamFilters = (
+  state: PlannerFiltersValue
 ): TeamFiltersValue => {
   let filters: TeamFiltersValue = {
-    includeMiscForms: model.includeMiscForms,
+    includeMiscForms: state.includeMiscForms,
   };
 
-  if (model.colors.length > 0) {
-    filters = { ...filters, colors: model.colors };
+  if (state.colors.length > 0) {
+    filters = { ...filters, colors: state.colors };
   }
 
-  if (model.evolutionStages.length > 0) {
-    filters = { ...filters, evolutionStages: model.evolutionStages };
+  if (state.evolutionStages.length > 0) {
+    filters = { ...filters, evolutionStages: state.evolutionStages };
   }
 
-  if (model.excludeTypes.length > 0) {
-    filters = { ...filters, excludeTypes: model.excludeTypes };
+  if (state.excludeTypes.length > 0) {
+    filters = { ...filters, excludeTypes: state.excludeTypes };
   }
 
-  if (model.experienceGroups.length > 0) {
-    filters = { ...filters, experienceGroups: model.experienceGroups };
+  if (state.experienceGroups.length > 0) {
+    filters = { ...filters, experienceGroups: state.experienceGroups };
   }
 
-  if (model.generations.length > 0) {
-    filters = { ...filters, generations: model.generations };
+  if (state.generations.length > 0) {
+    filters = { ...filters, generations: state.generations };
   }
 
-  if (model.hms.length > 0) {
-    filters = { ...filters, hms: model.hms };
+  if (state.hms.length > 0) {
+    filters = { ...filters, hms: state.hms };
   }
 
-  if (model.includeTypes.length > 0) {
-    filters = { ...filters, includeTypes: model.includeTypes };
+  if (state.includeTypes.length > 0) {
+    filters = { ...filters, includeTypes: state.includeTypes };
   }
 
-  if (model.query.trim().length > 0) {
-    filters = { ...filters, query: model.query };
+  if (state.query.trim().length > 0) {
+    filters = { ...filters, query: state.query };
   }
 
-  if (model.silhouettes.length > 0) {
-    filters = { ...filters, silhouettes: model.silhouettes };
+  if (state.silhouettes.length > 0) {
+    filters = { ...filters, silhouettes: state.silhouettes };
   }
 
-  if (model.tags.length > 0) {
-    filters = { ...filters, tags: model.tags };
+  if (state.tags.length > 0) {
+    filters = { ...filters, tags: state.tags };
   }
 
-  if (model.versions.length > 0) {
-    filters = { ...filters, versions: model.versions };
+  if (state.versions.length > 0) {
+    filters = { ...filters, versions: state.versions };
   }
 
   return filters;

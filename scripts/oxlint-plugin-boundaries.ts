@@ -41,8 +41,6 @@ const ALLOWED_BROWSER_WORKSPACE_IMPORTS = new Set([
   "@poketeam/core/team-vault-off",
   "@poketeam/capability/rpc-group",
   "@poketeam/capability/web-mcp",
-  "@poketeam/motion",
-  "@poketeam/motion/effect-ui",
   "@poketeam/team-vault/browser",
 ]);
 
@@ -281,9 +279,7 @@ const noCrossLayerImports = defineRule({
 
         if (
           filename.includes("/packages/") &&
-          (spec.startsWith("@poketeam/web") ||
-            spec.startsWith("@poketeam/cli") ||
-            spec.startsWith("@poketeam/infra"))
+          (spec.startsWith("@poketeam/web") || spec.startsWith("@poketeam/cli"))
         ) {
           context.report({
             data: { spec },

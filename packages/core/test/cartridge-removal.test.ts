@@ -5,6 +5,7 @@ import { eventsOffLayer } from "../src/events-off.js";
 import { flagsOffLayer } from "../src/flags-off.js";
 import {
   analyzeTeam,
+  encodeTeamUrl,
   getFlag,
   listGames,
   publicWebCapabilities,
@@ -38,7 +39,7 @@ describe("Cartridge removal proof (all *-off seams)", () => {
           seed: 42,
         });
 
-        const flag = yield* getFlag.handler({ name: "dragAndDropReorder" });
+        const flag = yield* getFlag.handler({ name: "smartRandomizer" });
 
         expect(games.total).toBe(22);
         expect(analysis.memberCount).toBe(2);
@@ -70,7 +71,7 @@ describe("Cartridge removal proof (all *-off seams)", () => {
   });
 
   it.effect(
-    "validateTeamForGame enforces game legality and max-6 roster invariant",
+    "validateTeamForGame enforces game legality, max-6 roster, and unique species across capabilities",
     () =>
       Effect.gen(function* testValidation() {
         const valid = yield* validateTeamForGame("sv", [
@@ -100,11 +101,34 @@ describe("Cartridge removal proof (all *-off seams)", () => {
 
         expect(oversized._tag).toBe("InvalidTeamError");
 
+        const duplicateMembers = [
+          { slug: "sprigatito" },
+          { slug: "sprigatito" },
+        ];
+
+        const duplicateDirect = yield* Effect.flip(
+          validateTeamForGame("sv", duplicateMembers)
+        );
+
+        expect(duplicateDirect._tag).toBe("InvalidTeamError");
+
+        const duplicateAnalysis = yield* Effect.flip(
+          analyzeTeam.handler({ game: "sv", members: duplicateMembers })
+        );
+
+        expect(duplicateAnalysis._tag).toBe("InvalidTeamError");
+
+        const duplicateEncode = yield* Effect.flip(
+          encodeTeamUrl.handler({ game: "sv", members: duplicateMembers })
+        );
+
+        expect(duplicateEncode._tag).toBe("InvalidTeamError");
+
         const illegalMon = yield* Effect.flip(
           validateTeamForGame("rby", [{ slug: "sprigatito" }])
         );
 
         expect(illegalMon._tag).toBe("UnknownPokemonError");
-      })
+      }).pipe(Effect.provide(allCartridgesDetachedLayer))
   );
 });

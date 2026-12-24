@@ -90,6 +90,11 @@
   --immune: #4b2fb8;
   --immune-soft: #ece6fd;
 
+  --chip-weak: #b81d31;
+  --chip-immune: #5538c8;
+  --chip-positive: #0c7344;
+  --chip-ink: #ffffff;
+
   --shadow-card:
     0 1px 2px rgba(20, 28, 43, 0.05), 0 4px 12px rgba(20, 28, 43, 0.04);
   --shadow-floating:
@@ -186,6 +191,11 @@
     --warning-soft: #3a290c;
     --immune: #c4b5fd;
     --immune-soft: #291e4a;
+
+    --chip-weak: #b81d31;
+    --chip-immune: #5538c8;
+    --chip-positive: #0c7344;
+    --chip-ink: #ffffff;
 
     --shadow-card:
       0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 16px rgba(0, 0, 0, 0.24);

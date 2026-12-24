@@ -1,6 +1,10 @@
 import type { TeamMemberSpecValue } from "@poketeam/core/domain";
 
-import type { PlannerModelValue } from "./model.js";
+import { FilterFacet } from "./message.js";
+import type { FilterFacetValue } from "./message.js";
+import { emptyPlannerFilters } from "./model.js";
+import type { PlannerFiltersValue, PlannerModelValue } from "./model.js";
+import { toggleInList } from "./slots.js";
 
 export const INITIAL_PRIMARY_DEX_LIMIT = 40;
 
@@ -31,20 +35,60 @@ export const expandSectionLimits = (
 };
 
 export const resetFiltersPatch = {
-  colors: [],
   dexVisibleLimits: {},
-  evolutionStages: [],
-  excludeTypes: [],
-  experienceGroups: [],
-  generations: [],
-  hms: [],
-  includeMiscForms: false,
-  includeTypes: [],
-  query: "",
-  silhouettes: [],
-  tags: [],
-  versions: [],
+  filters: emptyPlannerFilters,
 } as const;
+
+export const toggleFilterFacet = (
+  filters: PlannerFiltersValue,
+  facet: FilterFacetValue
+): PlannerFiltersValue =>
+  FilterFacet.match(facet, {
+    Color: ({ color }) => ({
+      ...filters,
+      colors: toggleInList(filters.colors, color),
+    }),
+    Evolution: ({ stage }) => ({
+      ...filters,
+      evolutionStages: toggleInList(filters.evolutionStages, stage),
+    }),
+    ExcludeType: ({ typeName }) => ({
+      ...filters,
+      excludeTypes: toggleInList(filters.excludeTypes, typeName),
+    }),
+    Experience: ({ group }) => ({
+      ...filters,
+      experienceGroups: toggleInList(filters.experienceGroups, group),
+    }),
+    Generation: ({ generation }) => ({
+      ...filters,
+      generations: toggleInList(filters.generations, generation),
+    }),
+    Hm: ({ hm }) => ({
+      ...filters,
+      hms: toggleInList(filters.hms, hm),
+    }),
+    IncludeType: ({ typeName }) => ({
+      ...filters,
+      includeTypes: toggleInList(filters.includeTypes, typeName),
+    }),
+    MiscForms: () => ({
+      ...filters,
+      includeMiscForms: !filters.includeMiscForms,
+    }),
+    Silhouette: ({ silhouette }) => ({
+      ...filters,
+      silhouettes: toggleInList(filters.silhouettes, silhouette),
+    }),
+    Tag: ({ tag }) => ({
+      ...filters,
+      tags: toggleInList(filters.tags, tag),
+    }),
+    Version: ({ version }) => ({
+      ...filters,
+      versions: toggleInList(filters.versions, version),
+    }),
+  });
 
 export const toastPatch = (
   model: PlannerModelValue,

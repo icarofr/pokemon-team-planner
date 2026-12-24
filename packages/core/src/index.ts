@@ -13,13 +13,17 @@ export {
   listSavedTeams,
   publicWebCapabilities,
   randomizeTeam,
-  readOnlyCapabilities,
   saveTeam,
 } from "./capabilities.js";
 
+export { DEFAULT_PUBLIC_ORIGIN, PlannerConfig } from "./config.js";
+
+export { ConfigService } from "./config-service.js";
+
+export type { ConfigValues, ServiceClass } from "./config-service.js";
+
 export {
   analyzeTeamContract,
-  browserRpcContracts,
   decodeTeamUrlContract,
   deleteSavedTeamContract,
   encodeTeamUrlContract,
@@ -32,7 +36,6 @@ export {
   listSavedTeamsContract,
   publicWebContracts,
   randomizeTeamContract,
-  readOnlyContracts,
   saveTeamContract,
 } from "./contracts.js";
 

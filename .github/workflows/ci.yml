@@ -24,3 +24,20 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
       - run: pnpm turbo run test build --summarize
+      - name: Smoke-test production Node server
+        run: |
+          PORT=4185 HOST=127.0.0.1 node apps/web/dist/server/node-server.js &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4185/healthz >/dev/null 2>&1; then
+              break
+            fi
+            sleep 0.25
+          done
+          curl -fsS http://127.0.0.1:4185/healthz | grep -q '"status":"ok"'
+          curl -fsS -I http://127.0.0.1:4185/healthz | grep -qi '200'
+          curl -fsS http://127.0.0.1:4185/ | grep -q 'Select a game'
+          curl -fsS http://127.0.0.1:4185/plan/sv | grep -q 'poketeam-effect-ui'
+          curl -fsS http://127.0.0.1:4185/openapi.json | grep -q '/randomizeTeam'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4185/__rat/mcp)" = "404"

@@ -1,3 +1,4 @@
+import { DEFAULT_PUBLIC_ORIGIN } from "@poketeam/core/config";
 import { getGameSummary } from "@poketeam/core/games";
 import { Effect, Schema } from "effect";
 import { HtmlServer } from "effect/ui/html";
@@ -17,8 +18,7 @@ import {
   plannerRootId,
 } from "../client/planner/model.js";
 import type { PlannerPropsValue } from "../client/planner/model.js";
-
-const CANONICAL_ORIGIN = "https://pokeplanner.icaro.fr";
+import { normalizePublicOrigin } from "./routes.js";
 
 const encodePlannerHandoff = Schema.encodeEffect(
   Schema.fromJsonString(PlannerHandoff)
@@ -45,6 +45,7 @@ interface DocumentShellInput {
   readonly fallbackEntryScript: string;
   readonly handoffId: string;
   readonly handoffJson: string;
+  readonly publicOrigin: string;
   readonly renderedHtml: string;
   readonly rootId: string;
   readonly title: string;
@@ -58,7 +59,7 @@ const buildDocumentHtml = (input: DocumentShellInput): string => {
     stylesheets: [],
   };
 
-  const canonicalUrl = `${CANONICAL_ORIGIN}${input.canonicalPath}`;
+  const canonicalUrl = `${normalizePublicOrigin(input.publicOrigin)}${input.canonicalPath}`;
 
   const fontPreloadLinks = entryAssets.fontPreloads
     .map(
@@ -102,7 +103,7 @@ const buildDocumentHtml = (input: DocumentShellInput): string => {
 };
 
 export const renderGamePickerHtml = Effect.fn("web.renderGamePickerHtml")(
-  function* renderGamePickerHtml() {
+  function* renderGamePickerHtml(publicOrigin: string = DEFAULT_PUBLIC_ORIGIN) {
     const rendered = yield* HtmlServer.renderToHtml(GamePickerApp, {});
 
     const handoffJson = yield* encodeGamePickerHandoff({
@@ -118,6 +119,7 @@ export const renderGamePickerHtml = Effect.fn("web.renderGamePickerHtml")(
       fallbackEntryScript: "/src/client/game-picker/entry.ts",
       handoffId: gamePickerHandoffId,
       handoffJson,
+      publicOrigin,
       renderedHtml: rendered.html,
       rootId: gamePickerRootId,
       title: "Pokémon Team Planner",
@@ -126,7 +128,10 @@ export const renderGamePickerHtml = Effect.fn("web.renderGamePickerHtml")(
 );
 
 export const renderPlannerHtml = Effect.fn("web.renderPlannerHtml")(
-  function* renderPlannerHtml(props: PlannerPropsValue) {
+  function* renderPlannerHtml(
+    props: PlannerPropsValue,
+    publicOrigin: string = DEFAULT_PUBLIC_ORIGIN
+  ) {
     const rendered = yield* HtmlServer.renderToHtml(PlannerApp, props).pipe(
       Effect.provide(plannerCommandsLayer)
     );
@@ -157,6 +162,7 @@ export const renderPlannerHtml = Effect.fn("web.renderPlannerHtml")(
       fallbackEntryScript: "/src/client/planner/entry.ts",
       handoffId: plannerHandoffId,
       handoffJson,
+      publicOrigin,
       renderedHtml: rendered.html,
       rootId: plannerRootId,
       title,

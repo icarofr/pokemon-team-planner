@@ -1,23 +1,13 @@
 import { Effect, Schema } from "effect";
 import { Command } from "effect/ui";
 
+import { focusSearchCommand } from "../focus-search.js";
 import { PlannerMessage } from "./message.js";
 
-export const FocusSearchCmd = Command.make(
+export const FocusSearchCmd = focusSearchCommand(
   "planner/FocusSearch",
-  { args: {} },
-  () =>
-    Effect.sync(() => {
-      if ("document" in globalThis) {
-        const input =
-          document.querySelector<HTMLInputElement>("#pokemon-search");
-
-        input?.focus();
-        input?.select();
-      }
-
-      return PlannerMessage.NoOp();
-    })
+  "#pokemon-search",
+  () => PlannerMessage.NoOp()
 );
 
 export const SyncBrowserUrlCmd = Command.make(
@@ -108,7 +98,7 @@ export const CopyShareUrlCmd = Command.make(
       const fullUrl = new URL(path, window.location.origin).toString();
 
       if (navigator.clipboard === undefined) {
-        return PlannerMessage.CopiedShareLink({ url: fullUrl });
+        return PlannerMessage.FailedCopyShareLink();
       }
 
       return yield* Effect.tryPromise({
@@ -116,9 +106,7 @@ export const CopyShareUrlCmd = Command.make(
         try: () => navigator.clipboard.writeText(fullUrl),
       }).pipe(
         Effect.as(PlannerMessage.CopiedShareLink({ url: fullUrl })),
-        Effect.orElseSucceed(() =>
-          PlannerMessage.CopiedShareLink({ url: fullUrl })
-        )
+        Effect.orElseSucceed(() => PlannerMessage.FailedCopyShareLink())
       );
     })
 );

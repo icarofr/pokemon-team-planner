@@ -4,7 +4,43 @@ import {
   PLANNER_FLAGS,
   UnknownFlagError,
 } from "@poketeam/core";
-import { Effect, Layer, Ref } from "effect";
+import { Effect, Layer, Option, Ref, Schema } from "effect";
+
+const FlagsJson = Schema.fromJsonString(
+  Schema.Record(Schema.String, Schema.Boolean)
+);
+
+const decodeFlagsJson = Schema.decodeUnknownOption(FlagsJson);
+
+export const parseFlagOverrides = (
+  raw: string
+): ReadonlyMap<string, boolean> => {
+  const trimmed = raw.trim();
+
+  if (trimmed.length === 0) {
+    return new Map();
+  }
+
+  const parsedJson = decodeFlagsJson(trimmed);
+
+  if (Option.isSome(parsedJson)) {
+    return new Map(Object.entries(parsedJson.value));
+  }
+
+  const entries: (readonly [string, boolean])[] = [];
+
+  for (const pair of trimmed.split(",")) {
+    const [rawKey, rawValue] = pair.split("=");
+    const key = rawKey?.trim() ?? "";
+    const value = rawValue?.trim().toLowerCase() ?? "";
+
+    if (key.length > 0 && (value === "true" || value === "false")) {
+      entries.push([key, value === "true"]);
+    }
+  }
+
+  return new Map(entries);
+};
 
 export const makeMemoryFlags = Effect.fnUntraced(function* makeFlags(
   initialOverrides: ReadonlyMap<string, boolean> = new Map()
@@ -15,7 +51,7 @@ export const makeMemoryFlags = Effect.fnUntraced(function* makeFlags(
     const declaration = FLAG_BY_NAME.get(name);
 
     if (declaration === undefined) {
-      return yield* Effect.fail(new UnknownFlagError({ flag: name }));
+      return yield* new UnknownFlagError({ flag: name });
     }
 
     const overrides = yield* Ref.get(overridesRef);
@@ -32,7 +68,7 @@ export const makeMemoryFlags = Effect.fnUntraced(function* makeFlags(
     enabled: boolean
   ) {
     if (!FLAG_BY_NAME.has(name)) {
-      return yield* Effect.fail(new UnknownFlagError({ flag: name }));
+      return yield* new UnknownFlagError({ flag: name });
     }
 
     return yield* Ref.update(

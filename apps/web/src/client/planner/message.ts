@@ -10,6 +10,22 @@ import {
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 
+export const FilterFacet = UiSchema.TaggedEnum({
+  Color: { color: PokemonColor },
+  Evolution: { stage: EvolutionStage },
+  ExcludeType: { typeName: PokemonTypeName },
+  Experience: { group: ExperienceGroup },
+  Generation: { generation: Schema.Int },
+  Hm: { hm: Schema.String },
+  IncludeType: { typeName: PokemonTypeName },
+  MiscForms: {},
+  Silhouette: { silhouette: Schema.Int },
+  Tag: { tag: PokemonTagFilter },
+  Version: { version: Schema.String },
+});
+
+export type FilterFacetValue = typeof FilterFacet.Type;
+
 export const PlannerMessage = UiSchema.TaggedEnum({
   ClearedFilters: {},
   ClearedHighlight: {},
@@ -75,22 +91,12 @@ export const PlannerMessage = UiSchema.TaggedEnum({
   StartedSlotDrag: { slotIndex: Schema.Int },
   SyncedLocation: { hash: Schema.String },
   ToggledAnalysis: {},
-  ToggledColorFilter: { color: PokemonColor },
   ToggledDiversityMode: {},
-  ToggledEvolutionFilter: { stage: EvolutionStage },
-  ToggledExcludeTypeFilter: { typeName: PokemonTypeName },
-  ToggledExperienceFilter: { group: ExperienceGroup },
+  ToggledFilter: { facet: FilterFacet },
   ToggledFiltersDrawer: {},
   ToggledGender: { slotIndex: Schema.Int },
-  ToggledGenerationFilter: { generation: Schema.Int },
-  ToggledHmFilter: { hm: Schema.String },
-  ToggledIncludeTypeFilter: { typeName: PokemonTypeName },
-  ToggledMiscForms: {},
   ToggledShiny: { slotIndex: Schema.Int },
-  ToggledSilhouetteFilter: { silhouette: Schema.Int },
-  ToggledTagFilter: { tag: PokemonTagFilter },
   ToggledTogglesBar: {},
-  ToggledVersionFilter: { version: Schema.String },
   UndidSlots: {},
   UpdatedQuery: { value: Schema.String },
   UpdatedSaveNotes: { value: Schema.String },

@@ -6,15 +6,18 @@ import type {
   TeamMemberSpecValue,
 } from "@poketeam/core/domain";
 
-import { buildFiltersFromModel, compactMembersFromSlots } from "./model.js";
-import type { PlannerModelValue } from "./model.js";
+import { buildTeamFilters, compactMembersFromSlots } from "./model.js";
+import type { PlannerFiltersValue, PlannerModelValue } from "./model.js";
 
 export interface FilteredDexResult {
   readonly sections: readonly DexSectionValue[];
   readonly shownCount: number;
 }
 
-const dexByModel = new WeakMap<PlannerModelValue, FilteredDexResult>();
+const dexByFilters = new WeakMap<
+  PlannerFiltersValue,
+  Map<string, FilteredDexResult>
+>();
 
 const analysisBySlots = new WeakMap<
   readonly (TeamMemberSpecValue | null)[],
@@ -26,16 +29,20 @@ export const selectFilteredDex = (
   game: GameSummaryValue,
   model: PlannerModelValue
 ): FilteredDexResult => {
-  const cached = dexByModel.get(model);
+  let byGame = dexByFilters.get(model.filters);
 
-  if (cached !== undefined) {
-    return cached;
+  if (byGame !== undefined) {
+    const cached = byGame.get(game.slug);
+
+    if (cached !== undefined) {
+      return cached;
+    }
   }
 
   const sections = filterDexSections(
     allSections,
     game,
-    buildFiltersFromModel(model)
+    buildTeamFilters(model.filters)
   );
 
   let shownCount = 0;
@@ -46,7 +53,12 @@ export const selectFilteredDex = (
 
   const computed: FilteredDexResult = { sections, shownCount };
 
-  dexByModel.set(model, computed);
+  if (byGame === undefined) {
+    byGame = new Map();
+    dexByFilters.set(model.filters, byGame);
+  }
+
+  byGame.set(game.slug, computed);
 
   return computed;
 };

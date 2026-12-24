@@ -59,9 +59,9 @@ const chipRingClass = Match.type<MatchupKind>().pipe(
 );
 
 const chipBadgeClass = Match.type<MatchupKind>().pipe(
-  Match.when("weak", () => "bg-[#b81d31] text-white"),
-  Match.when("immune", () => "bg-[#5538c8] text-white"),
-  Match.orElse(() => "bg-[#0c7344] text-white")
+  Match.when("weak", () => "bg-chip-weak text-chip-ink"),
+  Match.when("immune", () => "bg-chip-immune text-chip-ink"),
+  Match.orElse(() => "bg-chip-positive text-chip-ink")
 );
 
 const chipSymbol = Match.type<MatchupKind>().pipe(

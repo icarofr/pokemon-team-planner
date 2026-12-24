@@ -198,20 +198,7 @@ export const randomizeTeam = implement(
 export const encodeTeamUrl = implement(
   encodeTeamUrlContract,
   Effect.fn("planner.encodeTeamUrl")(function* encodeTeamUrlHandler(input) {
-    const game = getGameSummary(input.game);
-
-    if (game === undefined) {
-      return yield* Effect.fail(unknownGame(input.game));
-    }
-
-    if (input.members.length > 6) {
-      return yield* Effect.fail(
-        new InvalidTeamError({
-          reason: `A team can hold at most 6 Pokémon, received ${input.members.length}.`,
-        })
-      );
-    }
-
+    const game = yield* validateTeamForGame(input.game, input.members);
     const hash = encodeTeamHash(game.slug, input.members);
 
     return {
@@ -357,20 +344,6 @@ export const publicWebCapabilities = [
   randomizeTeam,
   encodeTeamUrl,
   decodeTeamUrl,
-  listFlags,
-  getFlag,
-] as const;
-
-export const readOnlyCapabilities = [
-  listGames,
-  listDex,
-  getPokemon,
-  analyzeTeam,
-  randomizeTeam,
-  encodeTeamUrl,
-  decodeTeamUrl,
-  getSavedTeam,
-  listSavedTeams,
   listFlags,
   getFlag,
 ] as const;

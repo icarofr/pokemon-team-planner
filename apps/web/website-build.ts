@@ -1,8 +1,9 @@
 import { NodeServices } from "@effect/platform-node";
-import { Effect, FileSystem, Path, Predicate, Schema } from "effect";
+import { PlannerConfig } from "@poketeam/core/config";
+import { Effect, FileSystem, Layer, Path, Predicate, Schema } from "effect";
 import type { BuildEnvironment, Plugin, UserConfig, ViteBuilder } from "vite";
 
-const PRERENDER_ORIGIN = "https://pokeplanner.icaro.fr";
+import { normalizePublicOrigin } from "./src/server/routes.js";
 
 const WorkerEntry = Schema.Struct({
   default: Schema.Struct({
@@ -65,6 +66,8 @@ const prerenderRoutes = Effect.fn("website.prerender")(
   function* prerenderRoutes(clientDirectory: string, entryFile: string) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    const config = yield* PlannerConfig;
+    const prerenderOrigin = normalizePublicOrigin(config.publicOrigin);
     const url = yield* path.toFileUrl(entryFile);
 
     const worker = yield* Effect.tryPromise({
@@ -79,7 +82,7 @@ const prerenderRoutes = Effect.fn("website.prerender")(
     yield* Effect.forEach(
       worker.prerenderPaths,
       Effect.fn("website.prerenderRoute")(function* prerenderRoute(route) {
-        const request = new Request(new URL(route, PRERENDER_ORIGIN));
+        const request = new Request(new URL(route, prerenderOrigin));
 
         const response = yield* Effect.tryPromise({
           catch: (cause) =>
@@ -126,7 +129,7 @@ const prerenderRoutes = Effect.fn("website.prerender")(
         }),
       try: () =>
         worker.default.fetch(
-          new Request(new URL("/__not_found__", PRERENDER_ORIGIN))
+          new Request(new URL("/__not_found__", prerenderOrigin))
         ),
     });
 
@@ -145,7 +148,7 @@ const prerenderRoutes = Effect.fn("website.prerender")(
       notFoundHtml
     );
 
-    const robotsTxt = `User-agent: *\nAllow: /\nSitemap: ${PRERENDER_ORIGIN}/sitemap.xml\n`;
+    const robotsTxt = `User-agent: *\nAllow: /\nSitemap: ${prerenderOrigin}/sitemap.xml\n`;
 
     yield* fs.writeFileString(
       path.join(clientDirectory, "robots.txt"),
@@ -157,7 +160,7 @@ const prerenderRoutes = Effect.fn("website.prerender")(
     for (const route of worker.prerenderPaths) {
       if (route !== "/docs") {
         sitemapEntries.push(
-          `  <url><loc>${PRERENDER_ORIGIN}${route}</loc></url>`
+          `  <url><loc>${prerenderOrigin}${route}</loc></url>`
         );
       }
     }
@@ -197,7 +200,9 @@ export const websiteBuildPlugin = (): Plugin => {
                 entryRef.fileName
               )
             );
-          }).pipe(Effect.provide(NodeServices.layer))
+          }).pipe(
+            Effect.provide(Layer.merge(PlannerConfig.layer, NodeServices.layer))
+          )
         );
       },
       order: "post",
@@ -216,7 +221,7 @@ export const websiteBuildPlugin = (): Plugin => {
           build: {
             outDir: ssrOutDir,
             rolldownOptions: {
-              external: [/^cloudflare:/u, /^node:/u],
+              external: [/^node:/u],
               input: {
                 fetch: new URL("src/server/entry.server.ts", import.meta.url)
                   .pathname,

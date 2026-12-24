@@ -10,19 +10,15 @@ import type { Cause } from "effect";
 import { types } from "xstate";
 
 import { analyzeTeamForGame } from "./analysis.js";
-import {
-  getGameSummary,
-  getPokemonMapForGame,
-  listAllGames,
-} from "./catalog.js";
 import { EventSink } from "./event-sink-port.js";
-import {
-  InvalidTeamError,
-  TeamMemberSpec,
+import { InvalidTeamError, TeamMemberSpec } from "./schema.js";
+import type {
+  TeamAnalysisValue,
+  TeamMemberSpecValue,
   UnknownGameError,
   UnknownPokemonError,
 } from "./schema.js";
-import type { TeamAnalysisValue, TeamMemberSpecValue } from "./schema.js";
+import { validateTeamForGame } from "./validation.js";
 
 export type AnalysisMachineError =
   | InvalidTeamError
@@ -51,67 +47,13 @@ const ValidateInput = Schema.Struct({
 
 const validateAndAnalyze = createEffectLogic({
   effect: Effect.fnUntraced(function* validateTeam({ input }) {
-    const gameSummary = getGameSummary(input.game);
-
-    if (gameSummary === undefined) {
-      return yield* Effect.fail(
-        new UnknownGameError({
-          availableGames: listAllGames().map((item) => item.slug),
-          game: input.game,
-        })
-      );
-    }
-
-    if (input.members.length > 6) {
-      return yield* Effect.fail(
-        new InvalidTeamError({
-          reason: `A team can hold at most 6 Pokémon, received ${input.members.length}.`,
-        })
-      );
-    }
-
-    const dexMap = getPokemonMapForGame(input.game);
-
-    if (dexMap === undefined) {
-      return yield* Effect.fail(
-        new UnknownGameError({
-          availableGames: listAllGames().map((item) => item.slug),
-          game: input.game,
-        })
-      );
-    }
-
-    const seen = new Set<string>();
-
-    for (const member of input.members) {
-      if (seen.has(member.slug)) {
-        return yield* Effect.fail(
-          new InvalidTeamError({
-            reason: `Duplicate Pokémon slug "${member.slug}" in team.`,
-          })
-        );
-      }
-
-      seen.add(member.slug);
-
-      if (!dexMap.has(member.slug)) {
-        return yield* Effect.fail(
-          new UnknownPokemonError({
-            game: input.game,
-            slug: member.slug,
-          })
-        );
-      }
-    }
-
-    const analysis = analyzeTeamForGame(input.game, input.members);
+    const game = yield* validateTeamForGame(input.game, input.members);
+    const analysis = analyzeTeamForGame(game.slug, input.members);
 
     if (analysis === undefined) {
-      return yield* Effect.fail(
-        new InvalidTeamError({
-          reason: `Unable to analyze team for game "${input.game}".`,
-        })
-      );
+      return yield* new InvalidTeamError({
+        reason: `Unable to analyze team for game "${game.slug}".`,
+      });
     }
 
     return analysis;

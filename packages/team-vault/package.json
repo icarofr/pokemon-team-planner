@@ -4,7 +4,6 @@
   "private": true,
   "files": [
     "dist",
-    "migrations",
     "src"
   ],
   "type": "module",
@@ -25,20 +24,10 @@
       "import": "./dist/memory.js",
       "default": "./dist/memory.js"
     },
-    "./file": {
-      "types": "./src/file.ts",
-      "import": "./dist/file.js",
-      "default": "./dist/file.js"
-    },
     "./sqlite": {
       "types": "./src/sqlite.ts",
       "import": "./dist/sqlite.js",
       "default": "./dist/sqlite.js"
-    },
-    "./cloudflare": {
-      "types": "./src/cloudflare.ts",
-      "import": "./dist/cloudflare.js",
-      "default": "./dist/cloudflare.js"
     }
   },
   "scripts": {
@@ -51,9 +40,7 @@
     "pretest": "pnpm run --silent build"
   },
   "dependencies": {
-    "@alchemy.run/cloudflare": "2.0.0-beta.87",
     "@poketeam/core": "workspace:*",
-    "alchemy": "2.0.0-beta.87",
     "effect": "4.2.0"
   },
   "devDependencies": {
@@ -65,17 +52,12 @@
   },
   "ratStack": {
     "cartridge": {
-      "job": "Persist, list, load, and delete named Pokémon teams across private browser storage and durable SQLite/D1 stores.",
-      "resources": {
-        "summary": "Cloudflare D1 database with SQL migrations for server/operator saved team records",
-        "sourcePath": "packages/team-vault/src/cloudflare.ts",
-        "exportName": "teamVaultDatabase"
-      },
+      "job": "Persist, list, load, and delete named Pokémon teams across private browser storage, SQLite, and in-memory test stores.",
       "pullOut": "Switch the app vault seam to @poketeam/core/team-vault-off and remove @poketeam/team-vault.",
       "systems": [
         "team-vault"
       ],
-      "retainedState": "Production retains the D1 database (and user browsers retain localStorage teams) until exported or deleted."
+      "retainedState": "Browser visitors retain localStorage teams on their own device; CLI/operator SQLite files remain on disk until removed."
     }
   }
 }

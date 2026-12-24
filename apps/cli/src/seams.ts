@@ -1,44 +1,25 @@
+import { PlannerConfig } from "@poketeam/core/config";
 import { eventsOffLayer } from "@poketeam/core/events-off";
 import { memoryEventsLayer } from "@poketeam/events/memory";
-import { memoryFlagsLayer } from "@poketeam/flags/memory";
-import { fileTeamVaultLayer } from "@poketeam/team-vault/file";
+import { memoryFlagsLayer, parseFlagOverrides } from "@poketeam/flags/memory";
 import { seededMemoryTeamVaultLayer } from "@poketeam/team-vault/memory";
 import { sqliteTeamVaultLayer } from "@poketeam/team-vault/sqlite";
-import { Config, Effect, Layer } from "effect";
-
-const selectVaultLayer = (dbPath: string, vaultDir: string) => {
-  if (dbPath.length > 0) {
-    return sqliteTeamVaultLayer(dbPath);
-  }
-
-  if (vaultDir.length > 0) {
-    return fileTeamVaultLayer(vaultDir);
-  }
-
-  return seededMemoryTeamVaultLayer;
-};
+import { Effect, Layer } from "effect";
 
 export const cartridgeServicesLayer = Layer.unwrap(
   Effect.gen(function* buildCliCartridges() {
-    const dbPath = yield* Config.String("TEAM_VAULT_DB_PATH").pipe(
-      Config.withDefault(""),
-      Effect.orElseSucceed(() => "")
-    );
+    const config = yield* PlannerConfig;
+    const dbPath = config.teamVaultDbPath.trim();
 
-    const vaultDir = yield* Config.String("TEAM_VAULT_DIR").pipe(
-      Config.withDefault(""),
-      Effect.orElseSucceed(() => "")
-    );
-
-    const eventsEnabled = yield* Config.Boolean("EVENTS_ENABLED").pipe(
-      Config.withDefault(false),
-      Effect.orElseSucceed(() => false)
-    );
+    const vaultLayer =
+      dbPath.length > 0
+        ? sqliteTeamVaultLayer(dbPath)
+        : seededMemoryTeamVaultLayer;
 
     return Layer.mergeAll(
-      selectVaultLayer(dbPath.trim(), vaultDir.trim()),
-      eventsEnabled ? memoryEventsLayer : eventsOffLayer,
-      memoryFlagsLayer()
+      vaultLayer,
+      config.eventsEnabled ? memoryEventsLayer : eventsOffLayer,
+      memoryFlagsLayer(parseFlagOverrides(config.flagsOverrides))
     );
   })
-);
+).pipe(Layer.provideMerge(PlannerConfig.layer), Layer.orDie);
