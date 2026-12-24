@@ -109,6 +109,7 @@ export const hydrateApp = Effect.fn("web.hydrateApp")(
     });
 
     const runtimeLayer = Layer.provideMerge(plannerCommandsLayer, routerLayer);
+    const runtimeContext = yield* Layer.build(runtimeLayer);
 
     const root = yield* HtmlHydrate.hydrateEffect(
       AppShell,
@@ -116,7 +117,7 @@ export const hydrateApp = Effect.fn("web.hydrateApp")(
       container,
       state
     ).pipe(
-      Effect.provide(runtimeLayer),
+      Effect.provide(runtimeContext),
       Effect.provideService(PlannerHashStream, hashes),
       Effect.provideService(DexRevealStream, reveals)
     );

@@ -1,11 +1,17 @@
 import { describe, expect, it } from "@effect/vitest";
 import "@poketeam/core/domain";
-import { Effect, Layer } from "effect";
+import { Deferred, Effect, Layer } from "effect";
 import { Router } from "effect/ui";
+import { HtmlServer } from "effect/ui/html";
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 
-import { AppShell } from "../src/client/app/component.js";
+import {
+  appRootId,
+  AppShell,
+  appStateId,
+} from "../src/client/app/component.js";
+import { hydrateApp } from "../src/client/app/hydration.js";
 import { GamePickerApp } from "../src/client/game-picker/component.js";
 import {
   CopyShareUrlCmd,
@@ -315,4 +321,104 @@ describe("SPA AppShell (effect/ui/Router) & PlannerApp Effect UI scenes", () => 
     expect(planHref).toBe("/plan/rby");
     expect(Layer.isLayer(Router.memory({ routes: AppRoute }))).toBe(true);
   });
+
+  it.effect(
+    "hydrateApp keeps BrowserRouter alive so anchor clicks navigate client-side without full page reloads",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* testHydratedLinkInterception() {
+          const staticRouter = Router.static({
+            routes: AppRoute,
+            url: AppRoute.Home.href(),
+          });
+
+          const renderLayer = Layer.provideMerge(
+            plannerCommandsLayer,
+            staticRouter
+          );
+
+          const rendered = yield* HtmlServer.renderToHtml(
+            AppShell,
+            Router.props(AppRoute)
+          ).pipe(Effect.provide(renderLayer));
+
+          window.history.replaceState(null, "", "/");
+          document.body.innerHTML = `<div id="${appRootId}">${rendered.html}</div><script id="${appStateId}" type="application/json">${HtmlServer.serializeState(rendered.state)}</script>`;
+
+          yield* Effect.addFinalizer(() =>
+            Effect.sync(() => {
+              document.body.innerHTML = "";
+              window.history.replaceState(null, "", "/");
+            })
+          );
+
+          const rootEl = document.querySelector<HTMLDivElement>(
+            `#${appRootId}`
+          );
+
+          if (rootEl === null) {
+            throw new Error("Missing hydrated root element in jsdom fixture");
+          }
+
+          const hydrated = yield* Deferred.make<boolean>();
+
+          const observer = new MutationObserver(() => {
+            if (rootEl.dataset.hydrated === "true") {
+              observer.disconnect();
+              Deferred.doneUnsafe(hydrated, Effect.succeed(true));
+            }
+          });
+
+          observer.observe(rootEl, {
+            attributeFilter: ["data-hydrated"],
+            attributes: true,
+          });
+
+          yield* Effect.addFinalizer(() =>
+            Effect.sync(() => {
+              observer.disconnect();
+            })
+          );
+
+          yield* Effect.forkScoped(hydrateApp(document));
+          yield* Deferred.await(hydrated);
+
+          const svLink =
+            document.querySelector<HTMLAnchorElement>('a[href="/plan/sv"]');
+
+          if (svLink === null) {
+            throw new Error("Missing /plan/sv link on hydrated Home");
+          }
+
+          const toPlanClick = new MouseEvent("click", {
+            bubbles: true,
+            button: 0,
+            cancelable: true,
+          });
+
+          svLink.dispatchEvent(toPlanClick);
+
+          expect(toPlanClick.defaultPrevented).toBe(true);
+          expect(window.location.pathname).toBe("/plan/sv");
+
+          const homeLink =
+            document.querySelector<HTMLAnchorElement>('a[href="/"]');
+
+          if (homeLink === null) {
+            throw new Error("Missing / link in hydrated shell header");
+          }
+
+          const toHomeClick = new MouseEvent("click", {
+            bubbles: true,
+            button: 0,
+            cancelable: true,
+          });
+
+          homeLink.dispatchEvent(toHomeClick);
+
+          expect(toHomeClick.defaultPrevented).toBe(true);
+          expect(window.location.pathname).toBe("/");
+        })
+      )
+  );
 });
