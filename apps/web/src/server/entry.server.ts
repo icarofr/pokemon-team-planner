@@ -115,11 +115,10 @@ export const handlePlannerRequest = Effect.fn("web.handlePlannerRequest")(
     }
 
     if (url.pathname === "/plan" || url.pathname === "/plan/") {
-      const html = yield* renderPlannerHtml({ initialMembers: [] }).pipe(
-        Effect.orDie
-      );
-
-      return htmlResponse(html, 200);
+      return new Response(null, {
+        headers: { location: "/" },
+        status: 302,
+      });
     }
 
     const gameSlug = parsePlanGameSlug(url.pathname);
@@ -138,7 +137,7 @@ export const handlePlannerRequest = Effect.fn("web.handlePlannerRequest")(
       }
 
       const html = yield* renderPlannerHtml({
-        initialGameSlug: gameSlug,
+        gameSlug,
         initialMembers: [],
       }).pipe(Effect.orDie);
 

@@ -10,6 +10,7 @@ import { SaveTeamCmd } from "./save-team-command.js";
 export {
   CopyShareUrlCmd,
   FocusSearchCmd,
+  NavigateToUrlCmd,
   ScrollToSectionCmd,
   SyncBrowserUrlCmd,
 } from "./browser-effects.js";

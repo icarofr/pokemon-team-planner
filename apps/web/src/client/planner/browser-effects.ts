@@ -9,9 +9,8 @@ export const FocusSearchCmd = Command.make(
   () =>
     Effect.sync(() => {
       if ("document" in globalThis) {
-        const input = document.querySelector<HTMLInputElement>(
-          "#pokemon-search, #game-search"
-        );
+        const input =
+          document.querySelector<HTMLInputElement>("#pokemon-search");
 
         input?.focus();
         input?.select();
@@ -25,23 +24,31 @@ export const SyncBrowserUrlCmd = Command.make(
   "planner/SyncBrowserUrl",
   {
     args: {
-      push: Schema.optionalKey(Schema.Boolean),
       scrollToTop: Schema.optionalKey(Schema.Boolean),
       url: Schema.String,
     },
   },
-  ({ push, scrollToTop, url }) =>
+  ({ scrollToTop, url }) =>
     Effect.sync(() => {
       if ("window" in globalThis) {
-        if (push === true) {
-          window.history.pushState(window.history.state, "", url);
-        } else {
-          window.history.replaceState(window.history.state, "", url);
-        }
+        window.history.replaceState(window.history.state, "", url);
 
         if (scrollToTop === true) {
           window.scrollTo({ behavior: "instant", top: 0 });
         }
+      }
+
+      return PlannerMessage.NoOp();
+    })
+);
+
+export const NavigateToUrlCmd = Command.make(
+  "planner/NavigateToUrl",
+  { args: { url: Schema.String } },
+  ({ url }) =>
+    Effect.sync(() => {
+      if ("window" in globalThis) {
+        window.location.assign(url);
       }
 
       return PlannerMessage.NoOp();

@@ -136,10 +136,7 @@ export const renderPlannerHtml = Effect.fn("web.renderPlannerHtml")(
       state: rendered.state,
     });
 
-    const game =
-      props.initialGameSlug === undefined
-        ? undefined
-        : getGameSummary(props.initialGameSlug);
+    const game = getGameSummary(props.gameSlug);
 
     const title =
       game === undefined
@@ -151,7 +148,7 @@ export const renderPlannerHtml = Effect.fn("web.renderPlannerHtml")(
         ? "Build a six-Pokémon playthrough team with drag-and-drop party slots, live defensive balance, STAB coverage, and HM tracking."
         : `Plan your six-Pokémon team for ${game.name} with drag-and-drop party slots, generation-accurate defensive matchups, STAB coverage, and HM tracking.`;
 
-    const canonicalPath = game === undefined ? "/" : `/plan/${game.slug}`;
+    const canonicalPath = `/plan/${props.gameSlug}`;
 
     return buildDocumentHtml({
       canonicalPath,

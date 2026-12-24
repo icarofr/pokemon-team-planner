@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
 import { Locator } from "effect/ui/testing";
 
+import { GamePickerApp } from "../src/client/game-picker/component.js";
 import {
   LoadVaultCmd,
   RandomizeTeamCmd,
@@ -17,22 +18,37 @@ import {
   SLOT_DRAG_MIME,
 } from "../src/features/team-dock-view.js";
 
-describe("PlannerApp Effect UI scene & drag-and-drop", () => {
+describe("MPA GamePickerApp and PlannerApp Effect UI scenes", () => {
   it.effect(
-    "selects a game, drags Pokémon onto specific slots, reorders via drag-and-drop, and updates live analysis",
+    "GamePickerApp filters titles and renders native MPA links to /plan/<game>",
+    () =>
+      Effect.gen(function* testGamePickerMpa() {
+        const scene = yield* HtmlScene.make(GamePickerApp, {});
+
+        scene.expect(Locator.text("Select a game")).toExist();
+
+        const search = HtmlLocator.role("searchbox", { name: "Search games" });
+
+        scene.type(search, "scarlet");
+        scene
+          .expect(
+            HtmlLocator.role("link", {
+              name: "Plan team for Pokémon Scarlet and Pokémon Violet",
+            })
+          )
+          .toExist();
+        scene.expectNone();
+      })
+  );
+
+  it.effect(
+    "drags Pokémon onto specific slots, reorders via drag-and-drop, and updates live analysis",
     () =>
       Effect.gen(function* testDragAndDropScene() {
         const scene = yield* HtmlScene.make(PlannerApp, {
+          gameSlug: "sv",
           initialMembers: [],
         });
-
-        scene.expect(Locator.text("Select a game")).toExist();
-        scene.click(
-          HtmlLocator.role("button", {
-            name: "Plan team for Pokémon Scarlet and Pokémon Violet",
-          })
-        );
-        scene.resolve(SyncBrowserUrlCmd, PlannerMessage.NoOp());
 
         const slot1 = HtmlLocator.role("listitem", {
           name: "Empty team slot 1",
@@ -85,11 +101,11 @@ describe("PlannerApp Effect UI scene & drag-and-drop", () => {
   );
 
   it.effect(
-    "filters the Pokédex, dispatches RandomizeTeamCmd, and persists through Team Vault RPC commands",
+    "filters the Pokédex, dispatches RandomizeTeamCmd, and persists through Team Vault commands",
     () =>
       Effect.gen(function* testFiltersAndVault() {
         const scene = yield* HtmlScene.make(PlannerApp, {
-          initialGameSlug: "sv",
+          gameSlug: "sv",
           initialMembers: [{ slug: "meowscarada" }],
         });
 
@@ -163,7 +179,7 @@ describe("PlannerApp Effect UI scene & drag-and-drop", () => {
     () =>
       Effect.gen(function* testUiRegressionFixes() {
         const scene = yield* HtmlScene.make(PlannerApp, {
-          initialGameSlug: "sv",
+          gameSlug: "sv",
           initialMembers: [{ slug: "meowscarada" }],
         });
 

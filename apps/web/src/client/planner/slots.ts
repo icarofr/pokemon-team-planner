@@ -8,23 +8,13 @@ import type {
   TeamMemberSpecValue,
 } from "@poketeam/core/domain";
 
-import {
-  compactMembersFromSlots,
-  DragSource,
-  PlannerPageMode,
-} from "./model.js";
+import { compactMembersFromSlots, DragSource } from "./model.js";
 import type { PlannerModelValue } from "./model.js";
 
 export const toggleInList = <A>(list: readonly A[], item: A): readonly A[] =>
   list.includes(item)
     ? list.filter((entry) => entry !== item)
     : [...list, item];
-
-export const activeGameSlug = (model: PlannerModelValue): string | null =>
-  PlannerPageMode.match(model.mode, {
-    GamePicker: () => null,
-    TeamPlanner: ({ gameSlug }) => gameSlug,
-  });
 
 export const rebuildMember = (options: {
   readonly female?: boolean | undefined;
@@ -64,13 +54,7 @@ export const assignDexToSlot = (
   slug: string,
   targetSlotIndex?: number
 ): readonly (TeamMemberSpecValue | null)[] => {
-  const gameSlug = activeGameSlug(model);
-
-  if (gameSlug === null) {
-    return model.slots;
-  }
-
-  const card = getPokemonForGame(gameSlug, slug);
+  const card = getPokemonForGame(model.gameSlug, slug);
 
   if (card === undefined) {
     return model.slots;

@@ -9,11 +9,13 @@ import {
   DeleteSavedTeamCmd,
   FocusSearchCmd,
   LoadVaultCmd,
+  NavigateToUrlCmd,
   RandomizeTeamCmd,
   SaveTeamCmd,
   ScrollToSectionCmd,
   SyncBrowserUrlCmd,
 } from "./command.js";
+import { dexReveals, hashChanges } from "./location.js";
 import { PlannerMessage } from "./message.js";
 import {
   buildFiltersFromModel,
@@ -23,12 +25,10 @@ import {
   fillSlotsFromMembers,
   initialPlannerModel,
   PlannerModel,
-  PlannerPageMode,
   PlannerProps,
   VaultState,
 } from "./model.js";
 import {
-  activeGameSlug,
   assignDexToSlot,
   rebuildMember,
   sharePathFor,
@@ -51,6 +51,8 @@ export const PlannerApp = Html.component({
 }).make({
   init: ({ props }) => initialPlannerModel(props),
   subscriptions: ({ model }) => [
+    hashChanges,
+    dexReveals,
     HtmlSubscription.shortcuts(
       [
         {
@@ -84,21 +86,18 @@ export const PlannerApp = Html.component({
     ClearedFilters: ($) => $.evolve(resetFiltersPatch),
     ClearedHighlight: ($) => $.evolve({ highlightedSlug: null }),
     ClearedTeam: ($) => {
-      const gameSlug = activeGameSlug($.model);
       const nextSlots = emptySlots();
 
-      const updated = $.evolve({
+      return $.evolve({
         ...toastPatch($.model, "Team cleared", true),
         openTeraSlot: null,
         previousSlots: $.model.slots,
         slots: nextSlots,
-      });
-
-      return gameSlug === null
-        ? updated
-        : updated.run(
-            SyncBrowserUrlCmd.make({ url: sharePathFor(gameSlug, nextSlots) })
-          );
+      }).run(
+        SyncBrowserUrlCmd.make({
+          url: sharePathFor($.model.gameSlug, nextSlots),
+        })
+      );
     },
     ClearedToast: ($) => $.evolve({ toast: null, toastUndoable: false }),
     ClosedTeraPicker: ($) => $.evolve({ openTeraSlot: null }),
@@ -121,47 +120,40 @@ export const PlannerApp = Html.component({
     DeletedSavedTeamFailed: ($, { message }) =>
       $.evolve(toastPatch($.model, `Delete failed: ${message}`)),
     DroppedDexOnSlot: ($, { slotIndex, slug }) => {
-      const gameSlug = activeGameSlug($.model);
       const nextSlots = assignDexToSlot($.model, slug, slotIndex);
 
-      const updated = $.evolve({
+      return $.evolve({
         dragSource: DragSource.None(),
         hoverDropSlot: null,
         hoverTrash: false,
         previousSlots: $.model.slots,
         slots: nextSlots,
-      });
-
-      return gameSlug === null
-        ? updated
-        : updated.run(
-            SyncBrowserUrlCmd.make({ url: sharePathFor(gameSlug, nextSlots) })
-          );
+      }).run(
+        SyncBrowserUrlCmd.make({
+          url: sharePathFor($.model.gameSlug, nextSlots),
+        })
+      );
     },
     DroppedSlotOnSlot: ($, { fromIndex, toIndex }) => {
-      const gameSlug = activeGameSlug($.model);
       const nextSlots = swapSlots($.model.slots, fromIndex, toIndex);
 
-      const updated = $.evolve({
+      return $.evolve({
         dragSource: DragSource.None(),
         hoverDropSlot: null,
         hoverTrash: false,
         openTeraSlot: null,
         previousSlots: $.model.slots,
         slots: nextSlots,
-      });
-
-      return gameSlug === null
-        ? updated
-        : updated.run(
-            SyncBrowserUrlCmd.make({ url: sharePathFor(gameSlug, nextSlots) })
-          );
+      }).run(
+        SyncBrowserUrlCmd.make({
+          url: sharePathFor($.model.gameSlug, nextSlots),
+        })
+      );
     },
     DroppedSlotOnTrash: ($, { slotIndex }) => {
-      const gameSlug = activeGameSlug($.model);
       const nextSlots = clearSlotAt($.model.slots, slotIndex);
 
-      const updated = $.evolve({
+      return $.evolve({
         ...toastPatch($.model, "Removed from party", true),
         dragSource: DragSource.None(),
         hoverDropSlot: null,
@@ -169,13 +161,11 @@ export const PlannerApp = Html.component({
         openTeraSlot: null,
         previousSlots: $.model.slots,
         slots: nextSlots,
-      });
-
-      return gameSlug === null
-        ? updated
-        : updated.run(
-            SyncBrowserUrlCmd.make({ url: sharePathFor(gameSlug, nextSlots) })
-          );
+      }).run(
+        SyncBrowserUrlCmd.make({
+          url: sharePathFor($.model.gameSlug, nextSlots),
+        })
+      );
     },
     EndedDrag: ($) =>
       $.evolve({
@@ -217,10 +207,15 @@ export const PlannerApp = Html.component({
     LoadedSavedTeam: ($, { gameSlug, members, title }) => {
       const nextSlots = fillSlotsFromMembers(members);
 
+      if (gameSlug !== $.model.gameSlug) {
+        return $.evolve({ vaultOpen: false }).run(
+          NavigateToUrlCmd.make({ url: sharePathFor(gameSlug, nextSlots) })
+        );
+      }
+
       return $.evolve({
         ...toastPatch($.model, `Loaded "${title}"`, true),
         dexVisibleLimits: {},
-        mode: PlannerPageMode.TeamPlanner({ gameSlug }),
         openTeraSlot: null,
         previousSlots: $.model.slots,
         slots: nextSlots,
@@ -241,26 +236,22 @@ export const PlannerApp = Html.component({
         return $.model;
       }
 
-      const gameSlug = activeGameSlug($.model);
       const nextSlots = swapSlots($.model.slots, slotIndex, targetIndex);
 
-      const updated = $.evolve({
+      return $.evolve({
         previousSlots: $.model.slots,
         slots: nextSlots,
-      });
-
-      return gameSlug === null
-        ? updated
-        : updated.run(
-            SyncBrowserUrlCmd.make({ url: sharePathFor(gameSlug, nextSlots) })
-          );
+      }).run(
+        SyncBrowserUrlCmd.make({
+          url: sharePathFor($.model.gameSlug, nextSlots),
+        })
+      );
     },
     NoOp: ($) => $.model,
     OpenedTeraPicker: ($, { slotIndex }) => {
       const current = $.model.slots[slotIndex];
-      const gameSlug = activeGameSlug($.model);
 
-      if (current === null || current === undefined || gameSlug === null) {
+      if (current === null || current === undefined) {
         return $.model;
       }
 
@@ -281,7 +272,9 @@ export const PlannerApp = Html.component({
           previousSlots: $.model.slots,
           slots: nextSlots,
         }).run(
-          SyncBrowserUrlCmd.make({ url: sharePathFor(gameSlug, nextSlots) })
+          SyncBrowserUrlCmd.make({
+            url: sharePathFor($.model.gameSlug, nextSlots),
+          })
         );
       }
 
@@ -289,22 +282,13 @@ export const PlannerApp = Html.component({
         openTeraSlot: $.model.openTeraSlot === slotIndex ? null : slotIndex,
       });
     },
-    OpenedVault: ($) => {
-      const game = activeGameSlug($.model);
-
-      return $.evolve({
+    OpenedVault: ($) =>
+      $.evolve({
         openTeraSlot: null,
         vaultOpen: true,
         vaultState: VaultState.Loading(),
-      }).run(LoadVaultCmd.make(game === null ? {} : { game }));
-    },
+      }).run(LoadVaultCmd.make({ game: $.model.gameSlug })),
     PickedPokemon: ($, { slug }) => {
-      const gameSlug = activeGameSlug($.model);
-
-      if (gameSlug === null) {
-        return $.model;
-      }
-
       const existing = $.model.slots.findIndex((slot) => slot?.slug === slug);
 
       const nextSlots =
@@ -316,7 +300,9 @@ export const PlannerApp = Html.component({
         previousSlots: $.model.slots,
         slots: nextSlots,
       }).run(
-        SyncBrowserUrlCmd.make({ url: sharePathFor(gameSlug, nextSlots) })
+        SyncBrowserUrlCmd.make({
+          url: sharePathFor($.model.gameSlug, nextSlots),
+        })
       );
     },
     PressedEscape: ($) => {
@@ -335,76 +321,53 @@ export const PlannerApp = Html.component({
       return $.model;
     },
     RandomizedTeam: ($, { members }) => {
-      const gameSlug = activeGameSlug($.model);
       const nextSlots = fillSlotsFromMembers(members);
 
-      const updated = $.evolve({
+      return $.evolve({
         ...toastPatch($.model, `Rolled ${members.length} Pokémon`, true),
         openTeraSlot: null,
         previousSlots: $.model.slots,
         slots: nextSlots,
-      });
-
-      return gameSlug === null
-        ? updated
-        : updated.run(
-            SyncBrowserUrlCmd.make({ url: sharePathFor(gameSlug, nextSlots) })
-          );
+      }).run(
+        SyncBrowserUrlCmd.make({
+          url: sharePathFor($.model.gameSlug, nextSlots),
+        })
+      );
     },
     RemovedSlot: ($, { slotIndex }) => {
-      const gameSlug = activeGameSlug($.model);
       const nextSlots = clearSlotAt($.model.slots, slotIndex);
 
-      const updated = $.evolve({
+      return $.evolve({
         ...toastPatch($.model, "Removed from party", true),
         openTeraSlot:
           $.model.openTeraSlot === slotIndex ? null : $.model.openTeraSlot,
         previousSlots: $.model.slots,
         slots: nextSlots,
-      });
-
-      return gameSlug === null
-        ? updated
-        : updated.run(
-            SyncBrowserUrlCmd.make({ url: sharePathFor(gameSlug, nextSlots) })
-          );
-    },
-    RequestedCopyShareLink: ($) => {
-      const gameSlug = activeGameSlug($.model);
-
-      if (gameSlug === null) {
-        return $.model;
-      }
-
-      return $.set($.model).run(
-        CopyShareUrlCmd.make({ path: sharePathFor(gameSlug, $.model.slots) })
-      );
-    },
-    RequestedDeleteSavedTeam: ($, { id }) =>
-      $.set($.model).run(DeleteSavedTeamCmd.make({ id })),
-    RequestedRandomize: ($) => {
-      const game = activeGameSlug($.model);
-
-      if (game === null) {
-        return $.model;
-      }
-
-      return $.evolve({ query: "" }).run(
-        RandomizeTeamCmd.make({
-          filters: buildFiltersFromModel({ ...$.model, query: "" }),
-          game,
-          preferTypeDiversity: $.model.preferTypeDiversity,
+      }).run(
+        SyncBrowserUrlCmd.make({
+          url: sharePathFor($.model.gameSlug, nextSlots),
         })
       );
     },
+    RequestedCopyShareLink: ($) =>
+      $.set($.model).run(
+        CopyShareUrlCmd.make({
+          path: sharePathFor($.model.gameSlug, $.model.slots),
+        })
+      ),
+    RequestedDeleteSavedTeam: ($, { id }) =>
+      $.set($.model).run(DeleteSavedTeamCmd.make({ id })),
+    RequestedRandomize: ($) =>
+      $.evolve({ query: "" }).run(
+        RandomizeTeamCmd.make({
+          filters: buildFiltersFromModel({ ...$.model, query: "" }),
+          game: $.model.gameSlug,
+          preferTypeDiversity: $.model.preferTypeDiversity,
+        })
+      ),
     RequestedSaveTeam: ($) => {
-      const game = activeGameSlug($.model);
       const title = $.model.saveTitle.trim();
       const members = compactMembersFromSlots($.model.slots);
-
-      if (game === null) {
-        return $.model;
-      }
 
       if (title.length === 0) {
         return $.evolve(
@@ -420,8 +383,8 @@ export const PlannerApp = Html.component({
 
       const savePayload =
         trimmedNotes.length === 0
-          ? { game, members, title }
-          : { game, members, notes: trimmedNotes, title };
+          ? { game: $.model.gameSlug, members, title }
+          : { game: $.model.gameSlug, members, notes: trimmedNotes, title };
 
       return $.evolve({ savingTeam: true }).run(SaveTeamCmd.make(savePayload));
     },
@@ -438,28 +401,7 @@ export const PlannerApp = Html.component({
           Loading: () => VaultState.Loaded({ teams: [team] }),
         }),
       }),
-    SelectedGame: ($, { gameSlug }) => {
-      const nextSlots = emptySlots();
-
-      return $.evolve({
-        ...resetFiltersPatch,
-        mode: PlannerPageMode.TeamPlanner({ gameSlug }),
-        openTeraSlot: null,
-        previousSlots: null,
-        slots: nextSlots,
-        toast: null,
-        toastUndoable: false,
-      }).run(
-        SyncBrowserUrlCmd.make({
-          push: true,
-          scrollToTop: true,
-          url: `/plan/${gameSlug}#${gameSlug}`,
-        })
-      );
-    },
     SelectedTeraType: ($, { slotIndex, teraType }) => {
-      const gameSlug = activeGameSlug($.model);
-
       const nextSlots = updateSlotAt($.model.slots, slotIndex, (slot) =>
         rebuildMember({
           female: slot.female,
@@ -469,40 +411,39 @@ export const PlannerApp = Html.component({
         })
       );
 
-      const updated = $.evolve({
+      return $.evolve({
         openTeraSlot: null,
         previousSlots: $.model.slots,
         slots: nextSlots,
-      });
-
-      return gameSlug === null
-        ? updated
-        : updated.run(
-            SyncBrowserUrlCmd.make({ url: sharePathFor(gameSlug, nextSlots) })
-          );
+      }).run(
+        SyncBrowserUrlCmd.make({
+          url: sharePathFor($.model.gameSlug, nextSlots),
+        })
+      );
     },
     StartedDexDrag: ($, { slug }) =>
       $.evolve({ dragSource: DragSource.DexCard({ slug }) }),
     StartedSlotDrag: ($, { slotIndex }) =>
       $.evolve({ dragSource: DragSource.TeamSlot({ slotIndex }) }),
-    SyncedLocation: ($, { gameSlug, hash }) => {
+    SyncedLocation: ($, { hash }) => {
       const decoded = decodeTeamHash(hash);
 
-      if (Option.isSome(decoded)) {
-        return $.evolve({
-          mode: PlannerPageMode.TeamPlanner({ gameSlug: decoded.value.game }),
-          previousSlots: null,
-          slots: fillSlotsFromMembers(decoded.value.members),
-        });
+      if (Option.isNone(decoded)) {
+        return $.model;
       }
 
-      if (gameSlug !== undefined) {
-        return $.evolve({
-          mode: PlannerPageMode.TeamPlanner({ gameSlug }),
-        });
+      if (decoded.value.game !== $.model.gameSlug) {
+        return $.set($.model).run(
+          NavigateToUrlCmd.make({
+            url: `/plan/${decoded.value.game}${hash}`,
+          })
+        );
       }
 
-      return $.evolve({ mode: PlannerPageMode.GamePicker() });
+      return $.evolve({
+        previousSlots: null,
+        slots: fillSlotsFromMembers(decoded.value.members),
+      });
     },
     ToggledAnalysis: ($) => $.evolve({ analysisOpen: !$.model.analysisOpen }),
     ToggledColorFilter: ($, { color }) =>
@@ -522,8 +463,6 @@ export const PlannerApp = Html.component({
     ToggledFiltersDrawer: ($) =>
       $.evolve({ filtersOpen: !$.model.filtersOpen }),
     ToggledGender: ($, { slotIndex }) => {
-      const gameSlug = activeGameSlug($.model);
-
       const nextSlots = updateSlotAt($.model.slots, slotIndex, (slot) =>
         rebuildMember({
           female: slot.female !== true,
@@ -533,16 +472,14 @@ export const PlannerApp = Html.component({
         })
       );
 
-      const updated = $.evolve({
+      return $.evolve({
         previousSlots: $.model.slots,
         slots: nextSlots,
-      });
-
-      return gameSlug === null
-        ? updated
-        : updated.run(
-            SyncBrowserUrlCmd.make({ url: sharePathFor(gameSlug, nextSlots) })
-          );
+      }).run(
+        SyncBrowserUrlCmd.make({
+          url: sharePathFor($.model.gameSlug, nextSlots),
+        })
+      );
     },
     ToggledGenerationFilter: ($, { generation }) =>
       $.evolve({ generations: toggleInList($.model.generations, generation) }),
@@ -553,8 +490,6 @@ export const PlannerApp = Html.component({
     ToggledMiscForms: ($) =>
       $.evolve({ includeMiscForms: !$.model.includeMiscForms }),
     ToggledShiny: ($, { slotIndex }) => {
-      const gameSlug = activeGameSlug($.model);
-
       const nextSlots = updateSlotAt($.model.slots, slotIndex, (slot) =>
         rebuildMember({
           female: slot.female,
@@ -564,16 +499,14 @@ export const PlannerApp = Html.component({
         })
       );
 
-      const updated = $.evolve({
+      return $.evolve({
         previousSlots: $.model.slots,
         slots: nextSlots,
-      });
-
-      return gameSlug === null
-        ? updated
-        : updated.run(
-            SyncBrowserUrlCmd.make({ url: sharePathFor(gameSlug, nextSlots) })
-          );
+      }).run(
+        SyncBrowserUrlCmd.make({
+          url: sharePathFor($.model.gameSlug, nextSlots),
+        })
+      );
     },
     ToggledSilhouetteFilter: ($, { silhouette }) =>
       $.evolve({ silhouettes: toggleInList($.model.silhouettes, silhouette) }),
@@ -588,23 +521,19 @@ export const PlannerApp = Html.component({
         return $.model;
       }
 
-      const gameSlug = activeGameSlug($.model);
       const restored = $.model.previousSlots;
 
-      const updated = $.evolve({
+      return $.evolve({
         ...toastPatch($.model, "Undid last change"),
         openTeraSlot: null,
         previousSlots: null,
         slots: restored,
-      });
-
-      return gameSlug === null
-        ? updated
-        : updated.run(
-            SyncBrowserUrlCmd.make({ url: sharePathFor(gameSlug, restored) })
-          );
+      }).run(
+        SyncBrowserUrlCmd.make({
+          url: sharePathFor($.model.gameSlug, restored),
+        })
+      );
     },
-    UpdatedGameQuery: ($, { value }) => $.evolve({ gameQuery: value }),
     UpdatedQuery: ($, { value }) => $.evolve({ query: value }),
     UpdatedSaveNotes: ($, { value }) => $.evolve({ saveNotes: value }),
     UpdatedSaveTitle: ($, { value }) => $.evolve({ saveTitle: value }),

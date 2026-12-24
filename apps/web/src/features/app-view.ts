@@ -4,15 +4,10 @@ import type { Html } from "effect/ui/html";
 import { selectFilteredDex } from "../client/planner/derived.js";
 import { PlannerMessage } from "../client/planner/message.js";
 import type { PlannerMessageValue } from "../client/planner/message.js";
-import {
-  compactMembersFromSlots,
-  PlannerPageMode,
-} from "../client/planner/model.js";
+import { compactMembersFromSlots } from "../client/planner/model.js";
 import type { PlannerModelValue } from "../client/planner/model.js";
-import { activeGameSlug } from "../client/planner/slots.js";
 import { analysisView } from "./analysis-view.js";
 import { filtersView } from "./filters-view.js";
-import { gamePickerView } from "./game-picker-view.js";
 import { pokedexView } from "./pokedex-view.js";
 import { teamDockView } from "./team-dock-view.js";
 import { railThemeForGame } from "./ui/game-theme.js";
@@ -21,16 +16,30 @@ import { vaultDrawerView } from "./vault-drawer-view.js";
 
 type PlannerHtml = Html.H<PlannerMessageValue>;
 
-const plannerWorkspaceView = (
-  h: PlannerHtml,
-  gameSlug: string,
-  model: PlannerModelValue
-) => {
-  const game = getGameSummary(gameSlug);
-  const allSections = getDexSectionsForGame(gameSlug);
+const plannerWorkspaceView = (h: PlannerHtml, model: PlannerModelValue) => {
+  const game = getGameSummary(model.gameSlug);
+  const allSections = getDexSectionsForGame(model.gameSlug);
 
   if (game === undefined || allSections === undefined) {
-    return gamePickerView(h, model);
+    return h.section
+      .class("mx-auto my-12 w-full max-w-lg px-4 text-center")
+      .children(
+        h.div
+          .class(
+            "flex flex-col items-center gap-4 rounded-2xl bg-surface p-8 shadow-[var(--shadow-card)]"
+          )
+          .children(
+            h.h1
+              .class("font-display text-xl font-bold text-foreground")
+              .children("Unknown game"),
+            h.a
+              .attr("href", "/")
+              .class(
+                "poketeam-control inline-flex h-9 items-center rounded-full bg-accent px-4 text-sm font-semibold text-on-accent no-underline hover:bg-accent-hover"
+              )
+              .children("Choose a game")
+          )
+      );
   }
 
   const members = compactMembersFromSlots(model.slots);
@@ -53,7 +62,7 @@ const plannerWorkspaceView = (
 };
 
 export const appView = (h: PlannerHtml, model: PlannerModelValue) => {
-  const railTheme = railThemeForGame(activeGameSlug(model));
+  const railTheme = railThemeForGame(model.gameSlug);
 
   return h.div
     .attr("data-rail-theme", railTheme)
@@ -134,13 +143,7 @@ export const appView = (h: PlannerHtml, model: PlannerModelValue) => {
                 .on("click", PlannerMessage.ClearedToast())
                 .children(closeIcon(h, "h-3.5 w-3.5"))
             ),
-      h.main.class("flex-1").children(
-        PlannerPageMode.match(model.mode, {
-          GamePicker: () => gamePickerView(h, model),
-          TeamPlanner: ({ gameSlug }) =>
-            plannerWorkspaceView(h, gameSlug, model),
-        })
-      ),
+      h.main.class("flex-1").children(plannerWorkspaceView(h, model)),
       vaultDrawerView(h, model),
       h.footer
         .class(

@@ -1,75 +1,69 @@
-import { Cause, Effect, Schema } from "effect";
+import { Cause, Effect, Queue, Schema, Stream } from "effect";
 import { HtmlHydrate } from "effect/ui/html";
 
 import { plannerCommandsLayer } from "./command.js";
 import { PlannerApp } from "./component.js";
+import { DexRevealStream, PlannerHashStream } from "./location.js";
 import { PlannerMessage } from "./message.js";
 import { PlannerHandoff, plannerHandoffId, plannerRootId } from "./model.js";
-import { DEX_EXPAND_STEP } from "./transitions.js";
 
 const decodeHandoff = Schema.decodeEffect(
   Schema.fromJsonString(PlannerHandoff)
 );
 
-const parseGameFromPath = (pathname: string): string | undefined => {
-  const match = /^\/plan\/(?<game>[a-z0-9_]+)\/?$/iu.exec(pathname);
-
-  return match?.groups?.game;
-};
-
-const attachDexScrollObserver = (
-  container: HTMLElement,
-  send: (message: typeof PlannerMessage.Type) => void
-): (() => void) | null => {
+const createDexRevealStream = (
+  container: HTMLElement
+): Stream.Stream<string> => {
   if (!("IntersectionObserver" in globalThis)) {
-    return null;
+    return Stream.never;
   }
 
-  const intersection = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) {
-          continue;
-        }
+  return Stream.callback<string>((queue) =>
+    Effect.gen(function* watchSentinels() {
+      const intersection = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) {
+              continue;
+            }
 
-        const slug =
-          entry.target instanceof HTMLElement
-            ? entry.target.dataset.dexSentinel
-            : undefined;
+            const slug =
+              entry.target instanceof HTMLElement
+                ? entry.target.dataset.dexSentinel
+                : undefined;
 
-        if (slug !== undefined && slug.length > 0) {
-          send(
-            PlannerMessage.ExpandedDexSection({
-              slug,
-              step: DEX_EXPAND_STEP,
-            })
-          );
+            if (slug !== undefined && slug.length > 0) {
+              Queue.offerUnsafe(queue, slug);
+            }
+          }
+        },
+        { rootMargin: "480px 0px" }
+      );
+
+      const observeAll = () => {
+        const sentinels = container.querySelectorAll("[data-dex-sentinel]");
+
+        for (const sentinel of sentinels) {
+          intersection.observe(sentinel);
         }
-      }
-    },
-    { rootMargin: "480px 0px" }
+      };
+
+      observeAll();
+
+      const mutation = new MutationObserver(() => {
+        observeAll();
+      });
+
+      mutation.observe(container, { childList: true, subtree: true });
+
+      yield* Effect.addFinalizer(() =>
+        Effect.sync(() => {
+          mutation.disconnect();
+          intersection.disconnect();
+        })
+      );
+    })
   );
-
-  const observeAll = () => {
-    const sentinels = container.querySelectorAll("[data-dex-sentinel]");
-
-    for (const sentinel of sentinels) {
-      intersection.observe(sentinel);
-    }
-  };
-
-  observeAll();
-
-  const mutation = new MutationObserver(() => {
-    observeAll();
-  });
-
-  mutation.observe(container, { childList: true, subtree: true });
-
-  return () => {
-    mutation.disconnect();
-    intersection.disconnect();
-  };
 };
 
 export const hydratePlanner = Effect.fn("hydratePlanner")(
@@ -86,51 +80,34 @@ export const hydratePlanner = Effect.fn("hydratePlanner")(
 
     const { props, state } = yield* decodeHandoff(payload.textContent ?? "");
 
+    const hashes = Stream.merge(
+      Stream.fromEventListener(browser, "hashchange"),
+      Stream.fromEventListener(browser, "popstate")
+    ).pipe(
+      Stream.map(() => browser.location.hash),
+      Stream.filter((hash) => !hash.startsWith("#dex-"))
+    );
+
+    const reveals = createDexRevealStream(container);
+
     const root = yield* HtmlHydrate.hydrateEffect(
       PlannerApp,
       props,
       container,
       state
+    ).pipe(
+      Effect.provideService(PlannerHashStream, hashes),
+      Effect.provideService(DexRevealStream, reveals)
     );
 
     yield* root.adopted;
 
-    const syncLocation = () => {
-      if (browser.location.hash.startsWith("#dex-")) {
-        return;
-      }
-
-      const gameSlug = parseGameFromPath(browser.location.pathname);
-
-      const message =
-        gameSlug === undefined
-          ? PlannerMessage.SyncedLocation({ hash: browser.location.hash })
-          : PlannerMessage.SyncedLocation({
-              gameSlug,
-              hash: browser.location.hash,
-            });
-
-      root.send(message);
-    };
-
-    if (browser.location.hash.length > 1) {
-      syncLocation();
+    if (
+      browser.location.hash.length > 1 &&
+      !browser.location.hash.startsWith("#dex-")
+    ) {
+      root.send(PlannerMessage.SyncedLocation({ hash: browser.location.hash }));
     }
-
-    browser.addEventListener("hashchange", syncLocation);
-    browser.addEventListener("popstate", syncLocation);
-
-    const detachObserver = attachDexScrollObserver(container, (message) => {
-      root.send(message);
-    });
-
-    yield* Effect.addFinalizer(() =>
-      Effect.sync(() => {
-        detachObserver?.();
-        browser.removeEventListener("hashchange", syncLocation);
-        browser.removeEventListener("popstate", syncLocation);
-      })
-    );
 
     container.dataset.hydrated = "true";
 

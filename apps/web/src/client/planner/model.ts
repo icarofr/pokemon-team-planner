@@ -30,15 +30,8 @@ export const VaultState = UiSchema.TaggedEnum({
 
 export type VaultStateValue = typeof VaultState.Type;
 
-export const PlannerPageMode = UiSchema.TaggedEnum({
-  GamePicker: {},
-  TeamPlanner: { gameSlug: Schema.NonEmptyString },
-});
-
-export type PlannerPageModeValue = typeof PlannerPageMode.Type;
-
 export const PlannerProps = Schema.Struct({
-  initialGameSlug: Schema.optionalKey(Schema.NonEmptyString),
+  gameSlug: Schema.NonEmptyString,
   initialMembers: Schema.Array(TeamMemberSpec),
 });
 
@@ -53,7 +46,7 @@ export const PlannerModel = Schema.Struct({
   excludeTypes: Schema.Array(PokemonTypeName),
   experienceGroups: Schema.Array(ExperienceGroup),
   filtersOpen: Schema.Boolean,
-  gameQuery: Schema.String,
+  gameSlug: Schema.NonEmptyString,
   generations: Schema.Array(Schema.Int),
   highlightedSlug: Schema.NullOr(Schema.String),
   hms: Schema.Array(Schema.String),
@@ -61,7 +54,6 @@ export const PlannerModel = Schema.Struct({
   hoverTrash: Schema.Boolean,
   includeMiscForms: Schema.Boolean,
   includeTypes: Schema.Array(PokemonTypeName),
-  mode: PlannerPageMode,
   openTeraSlot: Schema.NullOr(Schema.Int),
   preferTypeDiversity: Schema.Boolean,
   previousSlots: Schema.NullOr(Schema.Array(Schema.NullOr(TeamMemberSpec))),
@@ -138,7 +130,7 @@ export const initialPlannerModel = (
   excludeTypes: [],
   experienceGroups: [],
   filtersOpen: false,
-  gameQuery: "",
+  gameSlug: props.gameSlug,
   generations: [],
   highlightedSlug: null,
   hms: [],
@@ -146,10 +138,6 @@ export const initialPlannerModel = (
   hoverTrash: false,
   includeMiscForms: false,
   includeTypes: [],
-  mode:
-    props.initialGameSlug === undefined
-      ? PlannerPageMode.GamePicker()
-      : PlannerPageMode.TeamPlanner({ gameSlug: props.initialGameSlug }),
   openTeraSlot: null,
   preferTypeDiversity: true,
   previousSlots: null,
