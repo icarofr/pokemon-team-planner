@@ -2,6 +2,6 @@ import { Effect } from "effect";
 
 import "../../styles/tokens.css";
 import "../../styles/tailwind.css";
-import { hydratePlanner } from "./hydration.js";
+import { hydrateApp } from "./hydration.js";
 
-Effect.runFork(hydratePlanner(document));
+Effect.runFork(hydrateApp(document));

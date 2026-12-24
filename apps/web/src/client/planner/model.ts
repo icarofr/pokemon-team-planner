@@ -11,8 +11,6 @@ import type { TeamFiltersValue } from "@poketeam/core/planner-client";
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 
-import { effectUiHandoff } from "../handoff.js";
-
 export const DragSource = UiSchema.TaggedEnum({
   DexCard: { slug: Schema.NonEmptyString },
   None: {},
@@ -95,12 +93,6 @@ export const PlannerModel = Schema.Struct({
 });
 
 export type PlannerModelValue = typeof PlannerModel.Type;
-
-export const plannerRootId = "poketeam-effect-ui";
-
-export const plannerHandoffId = "poketeam-effect-ui-handoff";
-
-export const PlannerHandoff = effectUiHandoff(PlannerProps);
 
 export const emptySlots = (): readonly (
   | typeof TeamMemberSpec.Type

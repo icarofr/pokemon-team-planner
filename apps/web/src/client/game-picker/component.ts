@@ -1,7 +1,7 @@
 import { listAllGames, normalizeGameQuery } from "@poketeam/core/games";
 import type { GameSummaryValue } from "@poketeam/core/planner-client";
-import { Schema } from "effect";
-import { UiSchema } from "effect/ui";
+import { Effect, Schema } from "effect";
+import { Command, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 
 import { pageShellView } from "../../features/page-shell-view.js";
@@ -9,15 +9,10 @@ import { gameLogoDimensions } from "../../features/ui/game-theme.js";
 import { searchIcon } from "../../features/ui/icons.js";
 import { toRoman } from "../../features/ui/type-badge.js";
 import { focusSearchCommand } from "../focus-search.js";
-import { effectUiHandoff } from "../handoff.js";
-
-export const gamePickerRootId = "poketeam-game-picker-ui";
-
-export const gamePickerHandoffId = "poketeam-game-picker-handoff";
+import { loadGameDex } from "../planner/dex-loader.js";
+import { AppRoute } from "../routes.js";
 
 export const GamePickerProps = Schema.Struct({});
-
-export const GamePickerHandoff = effectUiHandoff(GamePickerProps);
 
 export const GamePickerModel = Schema.Struct({
   query: Schema.String,
@@ -26,6 +21,7 @@ export const GamePickerModel = Schema.Struct({
 export const GamePickerMessage = UiSchema.TaggedEnum({
   FocusedSearch: {},
   NoOp: {},
+  PrefetchedGame: { gameSlug: Schema.NonEmptyString },
   UpdatedQuery: { value: Schema.String },
 });
 
@@ -35,6 +31,16 @@ const FocusGameSearchCmd = focusSearchCommand(
   "game-picker/FocusSearch",
   "#game-search",
   () => GamePickerMessage.NoOp()
+);
+
+export const PrefetchGameDexCmd = Command.make(
+  "game-picker/PrefetchGameDex",
+  { args: { gameSlug: Schema.NonEmptyString } },
+  ({ gameSlug }) =>
+    loadGameDex(gameSlug).pipe(
+      Effect.ignore,
+      Effect.as(GamePickerMessage.NoOp())
+    )
 );
 
 const mechanicChip = (
@@ -89,8 +95,13 @@ const gameLinkCard = (
 
   return h.li.key(game.slug).children(
     h.a
-      .attr("href", `/plan/${game.slug}`)
+      .attr("href", AppRoute.Plan.href({ params: { gameSlug: game.slug } }))
       .attr("aria-label", `Plan team for ${game.name}`)
+      .on(
+        "pointerenter",
+        GamePickerMessage.PrefetchedGame({ gameSlug: game.slug })
+      )
+      .on("focus", GamePickerMessage.PrefetchedGame({ gameSlug: game.slug }))
       .class(
         "poketeam-dex-card group flex h-full w-full flex-col justify-between gap-4 rounded-2xl bg-surface p-4 text-left no-underline shadow-[var(--shadow-card)] hover:bg-surface"
       )
@@ -145,6 +156,8 @@ export const GamePickerApp = Html.component({
   update: {
     FocusedSearch: ($) => $.set($.model).run(FocusGameSearchCmd.make({})),
     NoOp: ($) => $.model,
+    PrefetchedGame: ($, { gameSlug }) =>
+      $.set($.model).run(PrefetchGameDexCmd.make({ gameSlug })),
     UpdatedQuery: ($, { value }) => $.evolve({ query: value }),
   },
   view: (h, model) => {

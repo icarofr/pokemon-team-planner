@@ -34,5 +34,5 @@ This repository rebuilds the mainline Pokémon Team Planner in **Rat Stack** (`h
 - `@poketeam/events` (`packages/events`): Removable cartridge for capture-first redacted analytics behind core's `EventSink` port.
 - `@poketeam/flags` (`packages/flags`): Removable cartridge for typed feature flags with expiry verification (`Config` and memory/override adapters).
 - `@poketeam/devtools` (`packages/devtools`): Removable development-only capability call recorder and `rat_*` inspection tools, proven absent from production bundles.
-- `@poketeam/web` (`apps/web`): Effect UI + `effect/ui/kit` + Tailwind v4 + Vite MPA SSR/prerender/hydration web application with drag-and-drop team planning, WebMCP registration, `/healthz`, and self-hosted Node 24 server.
+- `@poketeam/web` (`apps/web`): Effect UI (`effect/ui/Router` + `BrowserRouter` + `effect/ui/kit`) + Tailwind v4 + Vite SSR/prerender/hydration SPA with hover-prefetched per-game Pokédex chunks, drag-and-drop team planning, WebMCP registration, `/healthz`, and self-hosted Node 24 server.
 - `@poketeam/cli` (`apps/cli`): Composition root projecting capabilities to CLI commands, local HTTP/OpenAPI/Scalar server, MCP stdio server, and sandboxed Code Mode.

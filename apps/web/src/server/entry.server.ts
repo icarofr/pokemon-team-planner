@@ -183,13 +183,9 @@ export const handlePlannerRequest = Effect.fn("web.handlePlannerRequest")(
         );
       }
 
-      const html = yield* renderPlannerHtml(
-        {
-          gameSlug,
-          initialMembers: [],
-        },
-        origin
-      ).pipe(Effect.orDie);
+      const html = yield* renderPlannerHtml(gameSlug, origin).pipe(
+        Effect.orDie
+      );
 
       return htmlResponse(html, method, 200);
     }

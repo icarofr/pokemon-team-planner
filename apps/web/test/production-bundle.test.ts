@@ -10,13 +10,13 @@ const FORBIDDEN_PROD_PATTERNS = [
   "devtoolsMcpRoute",
 ] as const;
 
-const MAX_PLANNER_ENTRY_BYTES = 180_000;
+const MAX_APP_ENTRY_BYTES = 520_000;
 
 const webRoot = new URL("..", import.meta.url).pathname;
 
-describe("Production bundle hygiene & per-game code splitting", () => {
+describe("Production bundle hygiene & SPA per-game code splitting", () => {
   it.effect(
-    "built bundles exclude dev-only artifacts, split per-game dex chunks, and preload only the active game",
+    "built SPA bundles exclude dev-only artifacts, split per-game dex chunks, and preload only the active game",
     () =>
       Effect.gen(function* testProdBundles() {
         const fs = yield* FileSystem.FileSystem;
@@ -48,7 +48,7 @@ describe("Production bundle hygiene & per-game code splitting", () => {
         ];
 
         const assetNames = yield* fs.readDirectory(assetsDir);
-        let plannerEntrySize = 0;
+        let appEntrySize = 0;
 
         for (const name of assetNames) {
           if (name.endsWith(".js")) {
@@ -56,16 +56,20 @@ describe("Production bundle hygiene & per-game code splitting", () => {
 
             filesToAudit.push(fullPath);
 
-            if (name.startsWith("planner-effect-ui-")) {
+            if (name.startsWith("app-effect-ui-")) {
               const info = yield* fs.stat(fullPath);
 
-              plannerEntrySize = Number(info.size);
+              appEntrySize = Number(info.size);
             }
           }
         }
 
-        expect(plannerEntrySize).toBeGreaterThan(0);
-        expect(plannerEntrySize).toBeLessThan(MAX_PLANNER_ENTRY_BYTES);
+        expect(appEntrySize).toBeGreaterThan(0);
+        expect(appEntrySize).toBeLessThan(MAX_APP_ENTRY_BYTES);
+
+        const homeHtml = yield* fs.readFileString(
+          path.join(clientDir, "index.html")
+        );
 
         const svHtml = yield* fs.readFileString(
           path.join(clientDir, "plan/sv/index.html")
@@ -75,6 +79,9 @@ describe("Production bundle hygiene & per-game code splitting", () => {
           path.join(clientDir, "plan/rby/index.html")
         );
 
+        expect(homeHtml).not.toMatch(
+          /rel="modulepreload"[^>]+sv-[A-Za-z0-9_-]+\.js/u
+        );
         expect(svHtml).toMatch(
           /rel="modulepreload"[^>]+sv-[A-Za-z0-9_-]+\.js/u
         );

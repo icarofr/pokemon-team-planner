@@ -30,10 +30,14 @@
           "effect/ui",
           "effect/ui/Command",
           "effect/ui/Component",
+          "effect/ui/Head",
+          "effect/ui/Route",
+          "effect/ui/Router",
           "effect/ui/Subscription",
           "effect/ui/UiSchema",
           "effect/ui/View",
           "effect/ui/html",
+          "effect/ui/html/BrowserRouter",
           "effect/ui/html/Html",
           "effect/ui/html/HtmlCommand",
           "effect/ui/html/HtmlHydrate",
@@ -44,7 +48,8 @@
           "effect/ui/kit",
           "effect/ui/kit/Toggle",
           "effect/ui/testing",
-          "effect/ui/testing/Locator"
+          "effect/ui/testing/Locator",
+          "effect/ui/testing/TestHost"
         ]
       }
     ]

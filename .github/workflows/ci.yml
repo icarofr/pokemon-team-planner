@@ -38,6 +38,6 @@ jobs:
           curl -fsS http://127.0.0.1:4185/healthz | grep -q '"status":"ok"'
           curl -fsS -I http://127.0.0.1:4185/healthz | grep -qi '200'
           curl -fsS http://127.0.0.1:4185/ | grep -q 'Select a game'
-          curl -fsS http://127.0.0.1:4185/plan/sv | grep -q 'poketeam-effect-ui'
+          curl -fsS http://127.0.0.1:4185/plan/sv | grep -q 'poketeam-app-ui'
           curl -fsS http://127.0.0.1:4185/openapi.json | grep -q '/randomizeTeam'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4185/__rat/mcp)" = "404"

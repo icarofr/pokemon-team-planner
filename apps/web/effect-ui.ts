@@ -3,8 +3,7 @@ import { Predicate, Schema } from "effect";
 import type { Plugin } from "vite";
 
 export const effectUiEntries = {
-  "game-picker-effect-ui": "src/client/game-picker/entry.ts",
-  "planner-effect-ui": "src/client/planner/entry.ts",
+  "app-effect-ui": "src/client/app/entry.ts",
 } as const;
 
 const manifestFile = ".vite/manifest.json";
@@ -156,7 +155,7 @@ export const effectUiPlugin = (): Plugin => {
               path,
               base,
               bundleFonts,
-              name === "planner-effect-ui" ? dexModules : {}
+              name === "app-effect-ui" ? dexModules : {}
             ),
           ])
         );

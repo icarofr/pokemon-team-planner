@@ -4,7 +4,7 @@ import {
 } from "@poketeam/core/planner-client";
 import type { TeamMemberSpecValue } from "@poketeam/core/planner-client";
 import { Effect, Option, Stream } from "effect";
-import { Subscription } from "effect/ui";
+import { Command, Subscription } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 
 import { appView } from "../../features/app-view.js";
@@ -15,6 +15,7 @@ import {
   LoadVaultCmd,
   NavigateToUrlCmd,
   RandomizeTeamCmd,
+  ReadInitialHashCmd,
   SaveTeamCmd,
   ScrollToSectionCmd,
   SyncBrowserUrlCmd,
@@ -84,7 +85,10 @@ export const PlannerApp = Html.component({
   name: "PlannerApp",
   props: PlannerProps,
 }).make({
-  init: ({ props }) => initialPlannerModel(props),
+  init: ($) =>
+    $.set(initialPlannerModel($.props)).run(
+      ReadInitialHashCmd.make({}).pipe(Command.skipOnRestore)
+    ),
   subscriptions: ({ model }) => [
     hashChanges,
     dexReveals,

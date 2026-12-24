@@ -1,16 +1,17 @@
-import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
-import { HtmlHydrate } from "effect/ui/html";
+import { getGameSummary } from "@poketeam/core/planner-client";
+import { Cause, Effect, Layer, Option, Queue, Schema, Stream } from "effect";
+import { Router } from "effect/ui";
+import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 
+import { plannerCommandsLayer } from "../planner/command.js";
+import { loadGameDex } from "../planner/dex-loader.js";
+import { DexRevealStream, PlannerHashStream } from "../planner/location.js";
+import { AppRoute } from "../routes.js";
 import { detectWebMcpContext, registerPlannerWebMcp } from "../web-mcp.js";
-import { plannerCommandsLayer } from "./command.js";
-import { PlannerApp } from "./component.js";
-import { loadGameDex } from "./dex-loader.js";
-import { DexRevealStream, PlannerHashStream } from "./location.js";
-import { PlannerMessage } from "./message.js";
-import { PlannerHandoff, plannerHandoffId, plannerRootId } from "./model.js";
+import { appRootId, AppShell, appStateId } from "./component.js";
 
-const decodeHandoff = Schema.decodeEffect(
-  Schema.fromJsonString(PlannerHandoff)
+const decodeSerializedState = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
 );
 
 const createWebMcpAbortController = (): AbortController =>
@@ -71,50 +72,56 @@ const createDexRevealStream = (
   );
 };
 
-export const hydratePlanner = Effect.fn("hydratePlanner")(
-  function* hydratePlanner(page: Document) {
-    const container = page.querySelector<HTMLDivElement>(`#${plannerRootId}`);
-    const payload = page.querySelector(`#${plannerHandoffId}`);
+export const hydrateApp = Effect.fn("web.hydrateApp")(
+  function* hydrateApp(page: Document) {
+    const container = page.querySelector<HTMLDivElement>(`#${appRootId}`);
+    const payload = page.querySelector(`#${appStateId}`);
     const browser = page.defaultView;
 
     if (container === null || payload === null || browser === null) {
       return yield* Effect.logError(
-        "Planner hydration failed: missing root, handoff, or window"
+        "App hydration failed: missing root, state payload, or window"
       );
     }
 
-    const { props, state } = yield* decodeHandoff(payload.textContent ?? "");
+    const initialRoute = AppRoute.parse(browser.location.pathname);
 
-    yield* loadGameDex(props.gameSlug);
+    if (
+      Option.isSome(initialRoute) &&
+      AppRoute.guards.Plan(initialRoute.value) &&
+      getGameSummary(initialRoute.value.params.gameSlug) !== undefined
+    ) {
+      yield* loadGameDex(initialRoute.value.params.gameSlug);
+    }
 
-    const hashes = Stream.merge(
-      Stream.fromEventListener(browser, "hashchange"),
-      Stream.fromEventListener(browser, "popstate")
-    ).pipe(
+    const state = yield* decodeSerializedState(payload.textContent ?? "{}");
+
+    const hashes = Stream.fromEventListener(browser, "hashchange").pipe(
       Stream.map(() => browser.location.hash),
       Stream.filter((hash) => !hash.startsWith("#dex-"))
     );
 
     const reveals = createDexRevealStream(container);
 
+    const routerLayer = BrowserRouter.layer({
+      routes: AppRoute,
+      window: browser,
+    });
+
+    const runtimeLayer = Layer.provideMerge(plannerCommandsLayer, routerLayer);
+
     const root = yield* HtmlHydrate.hydrateEffect(
-      PlannerApp,
-      props,
+      AppShell,
+      Router.props(AppRoute),
       container,
       state
     ).pipe(
+      Effect.provide(runtimeLayer),
       Effect.provideService(PlannerHashStream, hashes),
       Effect.provideService(DexRevealStream, reveals)
     );
 
     yield* root.adopted;
-
-    if (
-      browser.location.hash.length > 1 &&
-      !browser.location.hash.startsWith("#dex-")
-    ) {
-      root.send(PlannerMessage.SyncedLocation({ hash: browser.location.hash }));
-    }
 
     const webMcpContext = detectWebMcpContext(browser.navigator);
 
@@ -136,11 +143,10 @@ export const hydratePlanner = Effect.fn("hydratePlanner")(
 
     return yield* Effect.never;
   },
-  Effect.provide(plannerCommandsLayer),
   (_) => Effect.scoped(_),
   Effect.catchCause((cause) =>
     Cause.hasInterruptsOnly(cause)
       ? Effect.interrupt
-      : Effect.logError("Planner hydration failed", cause)
+      : Effect.logError("App hydration failed", cause)
   )
 );

@@ -6,7 +6,7 @@ Live at [pokeplanner.icaro.fr](https://pokeplanner.icaro.fr).
 
 ## What this rebuild brings
 
-- **Fast prerendered MPA + per-game code splitting**: Server-renders and prerenders `/`, `/docs`, and all 22 `/plan/<game>` routes with native browser history and scroll restoration. Each `/plan/<game>` page preloads only that game's Pokédex slice chunk rather than shipping all 22 games upfront.
+- **SSR + prerendered `effect/ui/Router` SPA + per-game code splitting**: Server-renders and prerenders `/`, `/docs`, and all 22 `/plan/<game>` routes, then hydrates into an `effect/ui/Router` + `BrowserRouter` SPA with hover-prefetched per-game Pokédex chunks, native CSS View Transitions, scroll restoration, and back/forward state preservation.
 - **Tactile team planning**: Drag-and-drop from the Pokédex to specific party slots, drag-to-reorder slots, drag-to-trash removal, keyboard/touch parity, undo toasts, Terastallize/Gigantamax/shiny/gender controls, and instant defensive matchup, STAB coverage, and HM tracking matrices.
 - **Private device-local Team Vault + stateless URL sharing**: Visitors save and reload named teams privately in their own browser (`@poketeam/team-vault/browser`) without accounts or shared server state, and share any squad via stateless `#game+...` URL hashes.
 - **One contract, every surface (`@poketeam/capability` + `@poketeam/core`)**: Define contracts once with Effect `Schema`, bind handlers with `implement`, and project them onto Browser RPC, WebMCP (`navigator.modelContext`), REST + OpenAPI 3.1, CLI subcommands, MCP stdio, and sandboxed Code Mode.

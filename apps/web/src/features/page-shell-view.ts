@@ -50,7 +50,7 @@ export const pageShellView = <Msg>(
                     )
                     .children("Games"),
                   h.a
-                    .attr("href", "/docs")
+                    .attrs({ href: "/docs", rel: "external" })
                     .class(
                       "poketeam-control hidden h-8 items-center rounded-full px-3 text-[13px] font-semibold text-rail-ink-muted no-underline hover:bg-rail-hover hover:text-rail-ink sm:inline-flex"
                     )

@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect";
-import { Command } from "effect/ui";
+import { Command, Router } from "effect/ui";
 
 import { focusSearchCommand } from "../focus-search.js";
 import { PlannerMessage } from "./message.js";
@@ -8,6 +8,25 @@ export const FocusSearchCmd = focusSearchCommand(
   "planner/FocusSearch",
   "#pokemon-search",
   () => PlannerMessage.NoOp()
+);
+
+export const ReadInitialHashCmd = Command.make(
+  "planner/ReadInitialHash",
+  { args: {} },
+  () =>
+    Effect.sync(() => {
+      if (!("window" in globalThis)) {
+        return PlannerMessage.NoOp();
+      }
+
+      const { hash } = window.location;
+
+      if (hash.length <= 1 || hash.startsWith("#dex-")) {
+        return PlannerMessage.NoOp();
+      }
+
+      return PlannerMessage.SyncedLocation({ hash });
+    })
 );
 
 export const SyncBrowserUrlCmd = Command.make(
@@ -32,18 +51,22 @@ export const SyncBrowserUrlCmd = Command.make(
     })
 );
 
-export const NavigateToUrlCmd = Command.make(
+export class NavigateToUrlCmd extends Command.Service<NavigateToUrlCmd>()(
   "planner/NavigateToUrl",
-  { args: { url: Schema.String } },
-  ({ url }) =>
-    Effect.sync(() => {
-      if ("window" in globalThis) {
-        window.location.assign(url);
-      }
+  {
+    args: { url: Schema.String },
+    success: PlannerMessage.cases.NoOp,
+  }
+) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* makeNavigateToUrl() {
+      const router = yield* Router.Router;
 
-      return PlannerMessage.NoOp();
+      return ({ url }) =>
+        router.navigate(url).pipe(Effect.as(PlannerMessage.NoOp()));
     })
-);
+  );
+}
 
 export const ScrollToSectionCmd = Command.make(
   "planner/ScrollToSection",

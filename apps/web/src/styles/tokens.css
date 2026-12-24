@@ -253,9 +253,16 @@ a {
 }
 
 .poketeam-rail {
+  view-transition-name: poketeam-rail;
   transition:
     background-color 220ms var(--ease-out),
     border-color 220ms var(--ease-out);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 150ms;
+  animation-timing-function: var(--ease-out);
 }
 
 .poketeam-rail :focus-visible {
@@ -550,6 +557,13 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-old(poketeam-rail),
+  ::view-transition-new(poketeam-rail) {
+    animation: none;
+  }
+
   .poketeam-control,
   .poketeam-slot,
   .poketeam-slot-sprite,
