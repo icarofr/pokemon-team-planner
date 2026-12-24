@@ -45,17 +45,27 @@
       "passThroughEnv": ["LANDMINES_BASE"],
       "outputs": []
     },
+    "//#env:check": {
+      "cache": false,
+      "outputs": []
+    },
     "//#lockfile:check": {
       "cache": false,
       "outputs": []
     },
     "check": {
-      "dependsOn": ["//#check:landmines", "//#lockfile:check", "typecheck"],
+      "dependsOn": [
+        "//#env:check",
+        "//#lockfile:check",
+        "//#check:landmines",
+        "//#typecheck-scripts",
+        "//#lint",
+        "typecheck"
+      ],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
       "outputs": []
     },
     "//#lint": {
-      "dependsOn": ["build"],
       "outputs": []
     }
   }

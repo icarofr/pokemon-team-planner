@@ -1,7 +1,6 @@
 import {
-  encodeTeamHash,
+  saveValidatedTeam,
   TeamMemberSpec,
-  validateTeamForGame,
 } from "@poketeam/core/planner-client";
 import { TeamVault } from "@poketeam/core/ports";
 import { Effect, Schema } from "effect";
@@ -19,7 +18,7 @@ export class SaveTeamCmd extends Command.Service<SaveTeamCmd>()(
       title: Schema.NonEmptyString,
     },
     success: Schema.Union([
-      PlannerMessage.cases.SavedTeamSucceeded,
+      PlannerMessage.cases.SavedTeam,
       PlannerMessage.cases.FailedSaveTeam,
     ]),
   }
@@ -28,38 +27,15 @@ export class SaveTeamCmd extends Command.Service<SaveTeamCmd>()(
     Effect.gen(function* makeSaveTeam() {
       const vault = yield* TeamVault;
 
-      return ({ game, members, notes, title }) => {
-        const trimmedNotes = notes?.trim() ?? "";
-
-        return Effect.gen(function* runSaveTeam() {
-          const validatedGame = yield* validateTeamForGame(game, members);
-          const shareHash = encodeTeamHash(validatedGame.slug, members);
-
-          const input =
-            trimmedNotes.length === 0
-              ? {
-                  game: validatedGame.slug,
-                  members,
-                  shareHash,
-                  title,
-                }
-              : {
-                  game: validatedGame.slug,
-                  members,
-                  notes: trimmedNotes,
-                  shareHash,
-                  title,
-                };
-
-          return yield* vault.save(input);
-        }).pipe(
+      return ({ game, members, notes, title }) =>
+        saveValidatedTeam({ game, members, notes, title }).pipe(
+          Effect.provideService(TeamVault, vault),
           Effect.match({
             onFailure: (error) =>
               PlannerMessage.FailedSaveTeam({ message: String(error) }),
-            onSuccess: (team) => PlannerMessage.SavedTeamSucceeded({ team }),
+            onSuccess: (team) => PlannerMessage.SavedTeam({ team }),
           })
         );
-      };
     })
   );
 }

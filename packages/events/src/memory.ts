@@ -1,4 +1,4 @@
-import { EventSink } from "@poketeam/core";
+import { EventSink, MAX_TEAM_SIZE } from "@poketeam/core";
 import type { PlannerEventValue } from "@poketeam/core";
 import { Effect, Layer, Ref } from "effect";
 
@@ -14,7 +14,7 @@ export const redactEvent = (event: PlannerEventValue): PlannerEventValue => {
     ? base
     : {
         ...base,
-        memberCount: Math.max(0, Math.min(6, event.memberCount)),
+        memberCount: Math.max(0, Math.min(MAX_TEAM_SIZE, event.memberCount)),
       };
 };
 

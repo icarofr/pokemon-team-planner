@@ -158,7 +158,7 @@ const noBrowserServerImports = defineRule({
     },
     messages: {
       serverImport:
-        "Browser module imports server package `{{spec}}`. Browser code may import only contracts, pure domain helpers, RPC groups, WebMCP, and motion. Fix: call the capability through `RpcClient` over `toRpcGroup`.",
+        "Browser module imports server package `{{spec}}`. Browser code may import only contracts, pure planner helpers, ports, browser vault adapters, RPC groups, and WebMCP. Fix: call the capability through `RpcClient` over `toRpcGroup`.",
     },
     type: "problem",
   },
@@ -357,6 +357,20 @@ const noHandRolledSurface = defineRule({
 
     return {
       CallExpression(node) {
+        if (
+          node.callee.type === "MemberExpression" &&
+          node.callee.property.type === "Identifier" &&
+          node.callee.property.name === "registerTool"
+        ) {
+          context.report({
+            data: { call: "registerTool" },
+            messageId: "handRolledSurface",
+            node: node.callee,
+          });
+
+          return;
+        }
+
         if (
           node.callee.type !== "MemberExpression" ||
           node.callee.object.type !== "Identifier" ||

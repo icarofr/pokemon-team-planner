@@ -30,7 +30,7 @@ This repository rebuilds the mainline Pokémon Team Planner in **Rat Stack** (`h
 ## Packages
 
 - `@poketeam/capability` (`packages/capability`): `defineContract`, `implement`, and `toCommand`, `toHttpApi`, `toToolkit`, `toRpc`, `toRpcGroup`, `toCodeMode`, `toWebMcp`, `CallWatch`, `ActorWatch`, authorization, approval, and conformance vectors.
-- `@poketeam/core` (`packages/core`): Pokémon Schemas, typed `PlannerConfig` (`ConfigService`), mainline game/dex/pokemon/type/version datasets, generation-accurate type analysis, multi-faceted filtering, URL share codec, smart team randomizer, XState 6 + `@xstate/effect` planner session machine, job-shaped ports (`TeamVault`, `EventSink`, `Flags`), `*-off` seams, and shared contracts + capabilities.
+- `@poketeam/core` (`packages/core`): Pokémon Schemas, typed `PlannerConfig` (`ConfigService`), mainline game/dex/pokemon/type/version datasets, generation-accurate type analysis, multi-faceted filtering, URL share codec, smart team randomizer, XState 6 + `@xstate/effect` planner session machine, job-shaped ports (`TeamVault`, `EventSink`, `FeatureFlags`), `*-off` seams, and shared contracts + capabilities.
 - `@poketeam/team-vault` (`packages/team-vault`): Removable cartridge for saved teams (browser `localStorage`, durable `node:sqlite`, and in-memory adapters).
 - `@poketeam/events` (`packages/events`): Removable cartridge for capture-first redacted analytics behind core's `EventSink` port.
 - `@poketeam/flags` (`packages/flags`): Removable cartridge for typed feature flags with expiry verification (`Config` and memory/override adapters).

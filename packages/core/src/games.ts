@@ -66,9 +66,4 @@ export const listAllGames = (): readonly GameSummaryValue[] => GAME_SUMMARIES;
 export const getGameSummary = (slug: string): GameSummaryValue | undefined =>
   GAME_BY_SLUG.get(slug);
 
-export const normalizeGameQuery = (value: string): string =>
-  value
-    .normalize("NFD")
-    .replaceAll(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .trim();
+export { normalizeSearchText as normalizeGameQuery } from "./text.js";

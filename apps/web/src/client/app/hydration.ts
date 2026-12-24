@@ -1,14 +1,13 @@
 import { getGameSummary } from "@poketeam/core/planner-client";
-import { Cause, Effect, Layer, Option, Queue, Schema, Stream } from "effect";
+import { Cause, Effect, Layer, Option, Schema } from "effect";
 import { Router } from "effect/ui";
-import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
+import { HtmlHydrate } from "effect/ui/html";
 
-import { plannerCommandsLayer } from "../planner/command.js";
 import { loadGameDex } from "../planner/dex-loader.js";
-import { DexRevealStream, PlannerHashStream } from "../planner/location.js";
 import { AppRoute } from "../routes.js";
 import { detectWebMcpContext, registerPlannerWebMcp } from "../web-mcp.js";
 import { appRootId, AppShell, appStateId } from "./component.js";
+import { browserAppRuntimeLayer } from "./runtime.js";
 
 const decodeSerializedState = Schema.decodeUnknownEffect(
   Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
@@ -16,61 +15,6 @@ const decodeSerializedState = Schema.decodeUnknownEffect(
 
 const createWebMcpAbortController = (): AbortController =>
   new AbortController();
-
-const createDexRevealStream = (
-  container: HTMLElement
-): Stream.Stream<string> => {
-  if (!("IntersectionObserver" in globalThis)) {
-    return Stream.never;
-  }
-
-  return Stream.callback<string>((queue) =>
-    Effect.gen(function* watchSentinels() {
-      const intersection = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (!entry.isIntersecting) {
-              continue;
-            }
-
-            const slug =
-              entry.target instanceof HTMLElement
-                ? entry.target.dataset.dexSentinel
-                : undefined;
-
-            if (slug !== undefined && slug.length > 0) {
-              Queue.offerUnsafe(queue, slug);
-            }
-          }
-        },
-        { rootMargin: "480px 0px" }
-      );
-
-      const observeAll = () => {
-        const sentinels = container.querySelectorAll("[data-dex-sentinel]");
-
-        for (const sentinel of sentinels) {
-          intersection.observe(sentinel);
-        }
-      };
-
-      observeAll();
-
-      const mutation = new MutationObserver(() => {
-        observeAll();
-      });
-
-      mutation.observe(container, { childList: true, subtree: true });
-
-      yield* Effect.addFinalizer(() =>
-        Effect.sync(() => {
-          mutation.disconnect();
-          intersection.disconnect();
-        })
-      );
-    })
-  );
-};
 
 export const hydrateApp = Effect.fn("web.hydrateApp")(
   function* hydrateApp(page: Document) {
@@ -91,36 +35,25 @@ export const hydrateApp = Effect.fn("web.hydrateApp")(
       AppRoute.guards.Plan(initialRoute.value) &&
       getGameSummary(initialRoute.value.params.gameSlug) !== undefined
     ) {
-      yield* loadGameDex(initialRoute.value.params.gameSlug);
+      yield* loadGameDex(initialRoute.value.params.gameSlug).pipe(
+        Effect.catchCause((cause) =>
+          Effect.logWarning("Initial Pokédex slice preload failed", cause)
+        )
+      );
     }
 
     const state = yield* decodeSerializedState(payload.textContent ?? "{}");
 
-    const hashes = Stream.fromEventListener(browser, "hashchange").pipe(
-      Stream.map(() => browser.location.hash),
-      Stream.filter((hash) => !hash.startsWith("#dex-"))
+    const runtimeContext = yield* Layer.build(
+      browserAppRuntimeLayer(browser, page, container)
     );
-
-    const reveals = createDexRevealStream(container);
-
-    const routerLayer = BrowserRouter.layer({
-      routes: AppRoute,
-      window: browser,
-    });
-
-    const runtimeLayer = Layer.provideMerge(plannerCommandsLayer, routerLayer);
-    const runtimeContext = yield* Layer.build(runtimeLayer);
 
     const root = yield* HtmlHydrate.hydrateEffect(
       AppShell,
       Router.props(AppRoute),
       container,
       state
-    ).pipe(
-      Effect.provide(runtimeContext),
-      Effect.provideService(PlannerHashStream, hashes),
-      Effect.provideService(DexRevealStream, reveals)
-    );
+    ).pipe(Effect.provide(runtimeContext));
 
     yield* root.adopted;
 
@@ -136,7 +69,10 @@ export const hydrateApp = Effect.fn("web.hydrateApp")(
       );
 
       yield* registerPlannerWebMcp(webMcpContext.value, controller.signal).pipe(
-        Effect.ignore
+        Effect.provide(runtimeContext),
+        Effect.catchCause((cause) =>
+          Effect.logWarning("WebMCP registration skipped", cause)
+        )
       );
     }
 

@@ -4,6 +4,8 @@ import {
   formatHmLabel,
   getTypeChartForGeneration,
   POKEMON_COLORS,
+  transferVersionTag,
+  VERSION_UNIVERSAL_TAG,
 } from "@poketeam/core/planner-client";
 import type {
   EvolutionStageValue,
@@ -131,7 +133,7 @@ const activeFilterChips = (
   for (const version of filters.versions) {
     const versionName =
       game.versions.find((v) => v.slug === version)?.name ??
-      (version === "both" ? "All versions" : "Transfer-only");
+      (version === VERSION_UNIVERSAL_TAG ? "All versions" : "Transfer-only");
 
     chips.push(
       chip(
@@ -425,9 +427,15 @@ export const filtersView = (
                       element: h.button.key("ver-both"),
                       onToggle: () =>
                         toggleFacetMsg(
-                          FilterFacet.Version({ version: "both" })
+                          FilterFacet.Version({
+                            version: VERSION_UNIVERSAL_TAG,
+                          })
                         ),
-                      props: { pressed: filters.versions.includes("both") },
+                      props: {
+                        pressed: filters.versions.includes(
+                          VERSION_UNIVERSAL_TAG
+                        ),
+                      },
                     }).children(
                       game.versions.length > 2
                         ? "All versions"
@@ -453,12 +461,12 @@ export const filtersView = (
                           onToggle: () =>
                             toggleFacetMsg(
                               FilterFacet.Version({
-                                version: `transfer_${game.slug}`,
+                                version: transferVersionTag(game.slug),
                               })
                             ),
                           props: {
                             pressed: filters.versions.includes(
-                              `transfer_${game.slug}`
+                              transferVersionTag(game.slug)
                             ),
                           },
                         }).children("Transfer-only")

@@ -8,8 +8,8 @@ import { pageShellView } from "../../features/page-shell-view.js";
 import { gameLogoDimensions } from "../../features/ui/game-theme.js";
 import { searchIcon } from "../../features/ui/icons.js";
 import { toRoman } from "../../features/ui/type-badge.js";
-import { focusSearchCommand } from "../focus-search.js";
-import { loadGameDex } from "../planner/dex-loader.js";
+import { focusInputCommand } from "../planner/browser-effects.js";
+import { isGameDexLoaded, loadGameDex } from "../planner/dex-loader.js";
 import { AppRoute } from "../routes.js";
 
 export const GamePickerProps = Schema.Struct({});
@@ -27,7 +27,7 @@ export const GamePickerMessage = UiSchema.TaggedEnum({
 
 type PickerHtml = Html.H<typeof GamePickerMessage.Type>;
 
-const FocusGameSearchCmd = focusSearchCommand(
+const FocusGameSearchCmd = focusInputCommand(
   "game-picker/FocusSearch",
   "#game-search",
   () => GamePickerMessage.NoOp()
@@ -102,6 +102,10 @@ const gameLinkCard = (
         GamePickerMessage.PrefetchedGame({ gameSlug: game.slug })
       )
       .on("focus", GamePickerMessage.PrefetchedGame({ gameSlug: game.slug }))
+      .on(
+        "pointerdown",
+        GamePickerMessage.PrefetchedGame({ gameSlug: game.slug })
+      )
       .class(
         "poketeam-dex-card group flex h-full w-full flex-col justify-between gap-4 rounded-2xl bg-surface p-4 text-left no-underline shadow-[var(--shadow-card)] hover:bg-surface"
       )
@@ -157,7 +161,9 @@ export const GamePickerApp = Html.component({
     FocusedSearch: ($) => $.set($.model).run(FocusGameSearchCmd.make({})),
     NoOp: ($) => $.model,
     PrefetchedGame: ($, { gameSlug }) =>
-      $.set($.model).run(PrefetchGameDexCmd.make({ gameSlug })),
+      isGameDexLoaded(gameSlug)
+        ? $.model
+        : $.set($.model).run(PrefetchGameDexCmd.make({ gameSlug })),
     UpdatedQuery: ($, { value }) => $.evolve({ query: value }),
   },
   view: (h, model) => {

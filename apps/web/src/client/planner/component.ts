@@ -1,6 +1,7 @@
 import {
   decodeTeamHash,
   getFixedTeraType,
+  MAX_TEAM_SIZE,
 } from "@poketeam/core/planner-client";
 import type { TeamMemberSpecValue } from "@poketeam/core/planner-client";
 import { Effect, Option, Stream } from "effect";
@@ -33,37 +34,21 @@ import {
   PlannerProps,
   VaultState,
 } from "./model.js";
-import type { PlannerModelValue } from "./model.js";
 import {
   assignDexToSlot,
+  clearDragPatch,
+  clearSlotAt,
+  commitSlotsPatch,
+  expandSectionLimits,
   rebuildMember,
+  resetFiltersPatch,
+  sanitizeModelForRestore,
   sharePathFor,
   swapSlots,
-} from "./slots.js";
-import {
-  clearSlotAt,
-  expandSectionLimits,
-  resetFiltersPatch,
   toastPatch,
   toggleFilterFacet,
   updateSlotAt,
-} from "./transitions.js";
-
-const clearDragPatch = {
-  dragSource: DragSource.None(),
-  hoverDropSlot: null,
-  hoverTrash: false,
-} as const;
-
-const slotCommitPatch = (
-  model: PlannerModelValue,
-  nextSlots: readonly (TeamMemberSpecValue | null)[],
-  extra?: Partial<PlannerModelValue>
-) => ({
-  previousSlots: model.slots,
-  slots: nextSlots,
-  ...extra,
-});
+} from "./state.js";
 
 const syncSlotsUrl = (
   gameSlug: string,
@@ -84,6 +69,7 @@ export const PlannerApp = Html.component({
   model: PlannerModel,
   name: "PlannerApp",
   props: PlannerProps,
+  restore: sanitizeModelForRestore,
 }).make({
   init: ($) =>
     $.set(initialPlannerModel($.props)).run(
@@ -94,12 +80,6 @@ export const PlannerApp = Html.component({
     dexReveals,
     HtmlSubscription.shortcuts(
       [
-        {
-          key: "Escape",
-          message: PlannerMessage.PressedEscape(),
-          whileModal: true,
-          whileTyping: true,
-        },
         {
           key: "z",
           message: PlannerMessage.UndidSlots(),
@@ -112,6 +92,16 @@ export const PlannerApp = Html.component({
       ],
       { preventDefault: true }
     ),
+    model.toast !== null &&
+      HtmlSubscription.shortcuts(
+        [
+          {
+            key: "Escape",
+            message: PlannerMessage.PressedEscape(),
+          },
+        ],
+        { preventDefault: true }
+      ),
     model.toast !== null &&
       Subscription.make("toast-dismiss", model.toastId, () =>
         Stream.fromEffect(
@@ -128,20 +118,21 @@ export const PlannerApp = Html.component({
       const nextSlots = emptySlots();
 
       return $.evolve(
-        slotCommitPatch($.model, nextSlots, {
-          ...toastPatch($.model, "Team cleared", true),
-          openTeraSlot: null,
-        })
+        commitSlotsPatch(
+          $.model,
+          nextSlots,
+          toastPatch($.model.toastId, "Team cleared", true)
+        )
       ).run(syncSlotsUrl($.model.gameSlug, nextSlots));
     },
     ClearedToast: ($) => $.evolve({ toast: null, toastUndoable: false }),
     ClosedTeraPicker: ($) => $.evolve({ openTeraSlot: null }),
     ClosedVault: ($) => $.evolve({ vaultOpen: false }),
     CopiedShareLink: ($, { url }) =>
-      $.evolve(toastPatch($.model, `Link copied: ${url}`)),
+      $.evolve(toastPatch($.model.toastId, `Link copied: ${url}`)),
     DeletedSavedTeam: ($, { id }) =>
       $.evolve({
-        ...toastPatch($.model, "Saved team deleted"),
+        ...toastPatch($.model.toastId, "Saved team deleted"),
         vaultState: VaultState.match($.model.vaultState, {
           Failed: (s) => s,
           Idle: (s) => s,
@@ -152,34 +143,34 @@ export const PlannerApp = Html.component({
           Loading: (s) => s,
         }),
       }),
-    DeletedSavedTeamFailed: ($, { message }) =>
-      $.evolve(toastPatch($.model, `Delete failed: ${message}`)),
     DroppedDexOnSlot: ($, { slotIndex, slug }) => {
-      const nextSlots = assignDexToSlot($.model, slug, slotIndex);
+      const nextSlots = assignDexToSlot(
+        $.model.gameSlug,
+        $.model.slots,
+        slug,
+        slotIndex
+      );
 
-      return $.evolve(slotCommitPatch($.model, nextSlots, clearDragPatch)).run(
+      return $.evolve(commitSlotsPatch($.model, nextSlots)).run(
         syncSlotsUrl($.model.gameSlug, nextSlots)
       );
     },
     DroppedSlotOnSlot: ($, { fromIndex, toIndex }) => {
       const nextSlots = swapSlots($.model.slots, fromIndex, toIndex);
 
-      return $.evolve(
-        slotCommitPatch($.model, nextSlots, {
-          ...clearDragPatch,
-          openTeraSlot: null,
-        })
-      ).run(syncSlotsUrl($.model.gameSlug, nextSlots));
+      return $.evolve(commitSlotsPatch($.model, nextSlots)).run(
+        syncSlotsUrl($.model.gameSlug, nextSlots)
+      );
     },
     DroppedSlotOnTrash: ($, { slotIndex }) => {
       const nextSlots = clearSlotAt($.model.slots, slotIndex);
 
       return $.evolve(
-        slotCommitPatch($.model, nextSlots, {
-          ...clearDragPatch,
-          ...toastPatch($.model, "Removed from party", true),
-          openTeraSlot: null,
-        })
+        commitSlotsPatch(
+          $.model,
+          nextSlots,
+          toastPatch($.model.toastId, "Removed from party", true)
+        )
       ).run(syncSlotsUrl($.model.gameSlug, nextSlots));
     },
     EndedDrag: ($) => $.evolve(clearDragPatch),
@@ -190,19 +181,22 @@ export const PlannerApp = Html.component({
       $.evolve({
         dexVisibleLimits: expandSectionLimits(
           $.model.dexVisibleLimits,
+          $.model.gameSlug,
           slug,
           step
         ),
       }),
     FailedCopyShareLink: ($) =>
-      $.evolve(toastPatch($.model, "Clipboard unavailable")),
+      $.evolve(toastPatch($.model.toastId, "Clipboard unavailable")),
+    FailedDeleteSavedTeam: ($, { message }) =>
+      $.evolve(toastPatch($.model.toastId, `Delete failed: ${message}`)),
     FailedLoadVault: ($, { message }) =>
       $.evolve({ vaultState: VaultState.Failed({ message }) }),
     FailedRandomize: ($, { message }) =>
-      $.evolve(toastPatch($.model, `Randomize failed: ${message}`)),
+      $.evolve(toastPatch($.model.toastId, `Randomize failed: ${message}`)),
     FailedSaveTeam: ($, { message }) =>
       $.evolve({
-        ...toastPatch($.model, `Save failed: ${message}`),
+        ...toastPatch($.model.toastId, `Save failed: ${message}`),
         savingTeam: false,
       }),
     FocusedSearch: ($) => $.set($.model).run(FocusSearchCmd.make({})),
@@ -224,10 +218,9 @@ export const PlannerApp = Html.component({
       }
 
       return $.evolve(
-        slotCommitPatch($.model, nextSlots, {
-          ...toastPatch($.model, `Loaded "${title}"`, true),
+        commitSlotsPatch($.model, nextSlots, {
+          ...toastPatch($.model.toastId, `Loaded "${title}"`, true),
           dexVisibleLimits: {},
-          openTeraSlot: null,
           vaultOpen: false,
         })
       ).run(syncSlotsUrl($.model.gameSlug, nextSlots, true));
@@ -237,13 +230,13 @@ export const PlannerApp = Html.component({
     MovedSlot: ($, { delta, slotIndex }) => {
       const targetIndex = slotIndex + delta;
 
-      if (targetIndex < 0 || targetIndex >= 6) {
+      if (targetIndex < 0 || targetIndex >= MAX_TEAM_SIZE) {
         return $.model;
       }
 
       const nextSlots = swapSlots($.model.slots, slotIndex, targetIndex);
 
-      return $.evolve(slotCommitPatch($.model, nextSlots)).run(
+      return $.evolve(commitSlotsPatch($.model, nextSlots)).run(
         syncSlotsUrl($.model.gameSlug, nextSlots)
       );
     },
@@ -267,9 +260,9 @@ export const PlannerApp = Html.component({
           })
         );
 
-        return $.evolve(
-          slotCommitPatch($.model, nextSlots, { openTeraSlot: null })
-        ).run(syncSlotsUrl($.model.gameSlug, nextSlots));
+        return $.evolve(commitSlotsPatch($.model, nextSlots)).run(
+          syncSlotsUrl($.model.gameSlug, nextSlots)
+        );
       }
 
       return $.evolve({
@@ -287,10 +280,10 @@ export const PlannerApp = Html.component({
 
       const nextSlots =
         existing === -1
-          ? assignDexToSlot($.model, slug)
+          ? assignDexToSlot($.model.gameSlug, $.model.slots, slug)
           : clearSlotAt($.model.slots, existing);
 
-      return $.evolve(slotCommitPatch($.model, nextSlots)).run(
+      return $.evolve(commitSlotsPatch($.model, nextSlots)).run(
         syncSlotsUrl($.model.gameSlug, nextSlots)
       );
     },
@@ -313,21 +306,22 @@ export const PlannerApp = Html.component({
       const nextSlots = fillSlotsFromMembers(members);
 
       return $.evolve(
-        slotCommitPatch($.model, nextSlots, {
-          ...toastPatch($.model, `Rolled ${members.length} Pokémon`, true),
-          openTeraSlot: null,
-        })
+        commitSlotsPatch(
+          $.model,
+          nextSlots,
+          toastPatch($.model.toastId, `Rolled ${members.length} Pokémon`, true)
+        )
       ).run(syncSlotsUrl($.model.gameSlug, nextSlots));
     },
     RemovedSlot: ($, { slotIndex }) => {
       const nextSlots = clearSlotAt($.model.slots, slotIndex);
 
       return $.evolve(
-        slotCommitPatch($.model, nextSlots, {
-          ...toastPatch($.model, "Removed from party", true),
-          openTeraSlot:
-            $.model.openTeraSlot === slotIndex ? null : $.model.openTeraSlot,
-        })
+        commitSlotsPatch(
+          $.model,
+          nextSlots,
+          toastPatch($.model.toastId, "Removed from party", true)
+        )
       ).run(syncSlotsUrl($.model.gameSlug, nextSlots));
     },
     RequestedCopyShareLink: ($) =>
@@ -355,12 +349,14 @@ export const PlannerApp = Html.component({
 
       if (title.length === 0) {
         return $.evolve(
-          toastPatch($.model, "Enter a team title before saving")
+          toastPatch($.model.toastId, "Enter a team title before saving")
         );
       }
 
       if (members.length === 0) {
-        return $.evolve(toastPatch($.model, "Add at least one Pokémon first"));
+        return $.evolve(
+          toastPatch($.model.toastId, "Add at least one Pokémon first")
+        );
       }
 
       const trimmedNotes = $.model.saveNotes.trim();
@@ -372,9 +368,9 @@ export const PlannerApp = Html.component({
 
       return $.evolve({ savingTeam: true }).run(SaveTeamCmd.make(savePayload));
     },
-    SavedTeamSucceeded: ($, { team }) =>
+    SavedTeam: ($, { team }) =>
       $.evolve({
-        ...toastPatch($.model, `Saved "${team.title}"`),
+        ...toastPatch($.model.toastId, `Saved "${team.title}"`),
         saveNotes: "",
         saveTitle: "",
         savingTeam: false,
@@ -395,9 +391,9 @@ export const PlannerApp = Html.component({
         })
       );
 
-      return $.evolve(
-        slotCommitPatch($.model, nextSlots, { openTeraSlot: null })
-      ).run(syncSlotsUrl($.model.gameSlug, nextSlots));
+      return $.evolve(commitSlotsPatch($.model, nextSlots)).run(
+        syncSlotsUrl($.model.gameSlug, nextSlots)
+      );
     },
     StartedDexDrag: ($, { slug }) =>
       $.evolve({ dragSource: DragSource.DexCard({ slug }) }),
@@ -440,7 +436,7 @@ export const PlannerApp = Html.component({
         })
       );
 
-      return $.evolve(slotCommitPatch($.model, nextSlots)).run(
+      return $.evolve(commitSlotsPatch($.model, nextSlots)).run(
         syncSlotsUrl($.model.gameSlug, nextSlots)
       );
     },
@@ -454,7 +450,7 @@ export const PlannerApp = Html.component({
         })
       );
 
-      return $.evolve(slotCommitPatch($.model, nextSlots)).run(
+      return $.evolve(commitSlotsPatch($.model, nextSlots)).run(
         syncSlotsUrl($.model.gameSlug, nextSlots)
       );
     },
@@ -468,9 +464,8 @@ export const PlannerApp = Html.component({
       const restored = $.model.previousSlots;
 
       return $.evolve(
-        slotCommitPatch($.model, restored, {
-          ...toastPatch($.model, "Undid last change"),
-          openTeraSlot: null,
+        commitSlotsPatch($.model, restored, {
+          ...toastPatch($.model.toastId, "Undid last change"),
           previousSlots: null,
         })
       ).run(syncSlotsUrl($.model.gameSlug, restored));

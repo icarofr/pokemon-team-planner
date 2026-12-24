@@ -2,11 +2,14 @@ import {
   getDexSectionsForGame,
   getGameSummary,
 } from "@poketeam/core/planner-client";
+import type { GameSummaryValue } from "@poketeam/core/planner-client";
 import { Effect, Schema } from "effect";
 import { Command, Head, Router, UiSchema } from "effect/ui";
+import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { pageShellView } from "../../features/page-shell-view.js";
+import { railThemeForGame } from "../../features/ui/game-theme.js";
 import { GamePickerApp } from "../game-picker/component.js";
 import { PlannerApp } from "../planner/component.js";
 import { loadGameDex } from "../planner/dex-loader.js";
@@ -22,15 +25,19 @@ export const AppProps = Schema.Struct({
 });
 
 export const AppModel = Schema.Struct({
+  failedDexSlug: Schema.NullOr(Schema.String),
   pendingRoute: Schema.NullOr(AppRoute),
   route: AppRoute,
 });
 
 export const AppMessage = UiSchema.TaggedEnum({
-  FailedGameDex: { route: AppRoute },
+  FailedGameDex: { gameSlug: Schema.NonEmptyString, route: AppRoute },
   LoadedGameDex: { route: AppRoute },
   RequestedRoute: { route: AppRoute },
+  RetriedGameDex: { gameSlug: Schema.NonEmptyString, route: AppRoute },
 });
+
+type AppHtml = Html.H<typeof AppMessage.Type>;
 
 export const LoadGameDexCmd = Command.make(
   "app/LoadGameDex",
@@ -43,9 +50,16 @@ export const LoadGameDexCmd = Command.make(
   ({ gameSlug, route }) =>
     loadGameDex(gameSlug).pipe(
       Effect.as(AppMessage.LoadedGameDex({ route })),
-      Effect.orElseSucceed(() => AppMessage.FailedGameDex({ route }))
+      Effect.orElseSucceed(() => AppMessage.FailedGameDex({ gameSlug, route }))
     )
 );
+
+const matchesPendingRoute = (
+  pendingRoute: AppRouteValue | null,
+  route: AppRouteValue
+): boolean =>
+  pendingRoute !== null &&
+  AppRoute.print(pendingRoute) === AppRoute.print(route);
 
 const titleForRoute = (route: AppRouteValue): string =>
   AppRoute.match(route, {
@@ -60,7 +74,15 @@ const titleForRoute = (route: AppRouteValue): string =>
     },
   });
 
-const notFoundView = (h: Html.H<typeof AppMessage.Type>) =>
+const statusShellView = (
+  h: AppHtml,
+  options: {
+    readonly action: View.Input<typeof AppMessage.Type>;
+    readonly description: string;
+    readonly heading: string;
+    readonly railTheme: ReturnType<typeof railThemeForGame>;
+  }
+) =>
   pageShellView(h, {
     main: h.section
       .class("mx-auto my-12 w-full max-w-lg px-4 text-center")
@@ -72,19 +94,58 @@ const notFoundView = (h: Html.H<typeof AppMessage.Type>) =>
           .children(
             h.h1
               .class("font-display text-xl font-bold text-foreground")
-              .children("Page not found"),
+              .children(options.heading),
             h.p
               .class("text-sm text-secondary-foreground")
-              .children("That planner route does not exist."),
-            h.a
-              .attr("href", AppRoute.Home.href())
-              .class(
-                "poketeam-control inline-flex h-9 items-center rounded-full bg-accent px-4 text-sm font-semibold text-on-accent no-underline hover:bg-accent-hover"
-              )
-              .children("Choose a game")
+              .children(options.description),
+            options.action
           )
       ),
+    railTheme: options.railTheme,
+  });
+
+const notFoundView = (h: AppHtml) =>
+  statusShellView(h, {
+    action: h.a
+      .attr("href", AppRoute.Home.href())
+      .class(
+        "poketeam-control inline-flex h-9 items-center rounded-full bg-accent px-4 text-sm font-semibold text-on-accent no-underline hover:bg-accent-hover"
+      )
+      .children("Choose a game"),
+    description: "That planner route does not exist.",
+    heading: "Page not found",
     railTheme: "crimson",
+  });
+
+const unknownGameView = (h: AppHtml, gameSlug: string) =>
+  statusShellView(h, {
+    action: h.a
+      .attr("href", AppRoute.Home.href())
+      .class(
+        "poketeam-control inline-flex h-9 items-center rounded-full bg-accent px-4 text-sm font-semibold text-on-accent no-underline hover:bg-accent-hover"
+      )
+      .children("Choose a game"),
+    description: `No Pokémon game matched "${gameSlug}".`,
+    heading: "Unknown game",
+    railTheme: "crimson",
+  });
+
+const dexLoadErrorView = (
+  h: AppHtml,
+  game: GameSummaryValue,
+  route: AppRouteValue
+) =>
+  statusShellView(h, {
+    action: h.button
+      .attr("type", "button")
+      .class(
+        "poketeam-control inline-flex h-9 cursor-pointer items-center rounded-full bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover"
+      )
+      .on("click", AppMessage.RetriedGameDex({ gameSlug: game.slug, route }))
+      .children("Retry loading Pokédex"),
+    description: `Could not load the Pokédex dataset for ${game.name}. Check your connection and try again.`,
+    heading: "Pokédex unavailable",
+    railTheme: railThemeForGame(game.slug),
   });
 
 export const AppShell = Html.component({
@@ -95,6 +156,7 @@ export const AppShell = Html.component({
 }).make({
   head: ({ model }) => [Head.title(titleForRoute(model.route))],
   init: ({ props }) => ({
+    failedDexSlug: null,
     pendingRoute: null,
     route: props.route,
   }),
@@ -105,26 +167,18 @@ export const AppShell = Html.component({
     model.pendingRoute !== null && Router.unsettled,
   ],
   update: {
-    FailedGameDex: ($, { route }) => {
-      if (
-        $.model.pendingRoute === null ||
-        AppRoute.print($.model.pendingRoute) !== AppRoute.print(route)
-      ) {
-        return $.model;
-      }
-
-      return $.set({ pendingRoute: null, route });
-    },
-    LoadedGameDex: ($, { route }) => {
-      if (
-        $.model.pendingRoute === null ||
-        AppRoute.print($.model.pendingRoute) !== AppRoute.print(route)
-      ) {
-        return $.model;
-      }
-
-      return $.set({ pendingRoute: null, route }).viewTransition();
-    },
+    FailedGameDex: ($, { gameSlug, route }) =>
+      matchesPendingRoute($.model.pendingRoute, route)
+        ? $.set({ failedDexSlug: gameSlug, pendingRoute: null, route })
+        : $.model,
+    LoadedGameDex: ($, { route }) =>
+      matchesPendingRoute($.model.pendingRoute, route)
+        ? $.set({
+            failedDexSlug: null,
+            pendingRoute: null,
+            route,
+          }).viewTransition()
+        : $.model,
     RequestedRoute: ($, { route }) => {
       if (AppRoute.guards.Plan(route)) {
         const { gameSlug } = route.params;
@@ -133,7 +187,7 @@ export const AppShell = Html.component({
           getGameSummary(gameSlug) !== undefined &&
           getDexSectionsForGame(gameSlug) === undefined
         ) {
-          return $.evolve({ pendingRoute: route }).run(
+          return $.evolve({ failedDexSlug: null, pendingRoute: route }).run(
             LoadGameDexCmd.make({ gameSlug, route })
           );
         }
@@ -143,20 +197,42 @@ export const AppShell = Html.component({
         return $.evolve({ pendingRoute: null });
       }
 
-      return $.set({ pendingRoute: null, route }).viewTransition();
+      return $.set({
+        failedDexSlug: null,
+        pendingRoute: null,
+        route,
+      }).viewTransition();
     },
+    RetriedGameDex: ($, { gameSlug, route }) =>
+      $.evolve({ failedDexSlug: null, pendingRoute: route }).run(
+        LoadGameDexCmd.make({ gameSlug, route })
+      ),
   },
   view: (h, model) =>
     AppRoute.match(model.route, {
       Home: () => GamePickerApp(h, { key: "home", props: {} }),
       NotFound: () => notFoundView(h),
-      Plan: ({ params }) =>
-        PlannerApp(h, {
-          key: params.gameSlug,
+      Plan: ({ params }) => {
+        const game = getGameSummary(params.gameSlug);
+
+        if (game === undefined) {
+          return unknownGameView(h, params.gameSlug);
+        }
+
+        if (
+          model.failedDexSlug === game.slug ||
+          getDexSectionsForGame(game.slug) === undefined
+        ) {
+          return dexLoadErrorView(h, game, model.route);
+        }
+
+        return PlannerApp(h, {
+          key: game.slug,
           props: {
-            gameSlug: params.gameSlug,
+            gameSlug: game.slug,
             initialMembers: [],
           },
-        }),
+        });
+      },
     }),
 });

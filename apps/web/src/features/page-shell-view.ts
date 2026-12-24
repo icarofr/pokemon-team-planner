@@ -7,7 +7,6 @@ import { pokeballCrest } from "./ui/icons.js";
 export interface PageShellOptions<Msg> {
   readonly headerActions?: readonly View.Input<Msg>[];
   readonly main: View.Input<Msg>;
-  readonly overlay?: View.Input<Msg>;
   readonly railTheme: GameRailTheme;
   readonly toast?: View.Input<Msg>;
 }
@@ -61,7 +60,6 @@ export const pageShellView = <Msg>(
         ),
       options.toast ?? false,
       h.main.class("flex-1").children(options.main),
-      options.overlay ?? false,
       h.footer
         .class(
           "border-t border-rule bg-surface py-6 text-center text-xs text-muted-foreground"

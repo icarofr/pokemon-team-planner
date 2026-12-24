@@ -1,4 +1,4 @@
-import { TeamFilters } from "@poketeam/core/planner-client";
+import { MAX_TEAM_SIZE, TeamFilters } from "@poketeam/core/planner-client";
 import { Effect, Schema } from "effect";
 import { Command } from "effect/ui";
 
@@ -26,7 +26,7 @@ export class RandomizeTeamCmd extends Command.Service<RandomizeTeamCmd>()(
       return ({ filters, game, preferTypeDiversity }) =>
         rpc
           .randomizeTeam({
-            count: 6,
+            count: MAX_TEAM_SIZE,
             filters,
             game,
             preferTypeDiversity,

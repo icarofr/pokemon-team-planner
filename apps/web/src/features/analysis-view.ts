@@ -1,7 +1,4 @@
-import {
-  formatSpritePath,
-  getPokemonForGame,
-} from "@poketeam/core/planner-client";
+import { getPokemonForGame } from "@poketeam/core/planner-client";
 import type {
   GameSummaryValue,
   PokemonTypeNameValue,
@@ -11,11 +8,14 @@ import type {
 import { Match } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { selectTeamAnalysis } from "../client/planner/derived.js";
 import { PlannerMessage } from "../client/planner/message.js";
 import type { PlannerMessageValue } from "../client/planner/message.js";
 import { compactMembersFromSlots } from "../client/planner/model.js";
 import type { PlannerModelValue } from "../client/planner/model.js";
+import {
+  memberSpritePath,
+  selectTeamAnalysis,
+} from "../client/planner/state.js";
 import { checkIcon, shieldAlertIcon } from "./ui/icons.js";
 import { capitalizeLabel, typeColorVar, typeInkVar } from "./ui/type-badge.js";
 
@@ -40,14 +40,7 @@ const buildSpriteLookup = (
     if (card !== undefined) {
       out.set(member.slug, {
         name: card.name,
-        spriteSrc: formatSpritePath({
-          baseId: card.baseId,
-          female: member.female,
-          formId: card.formId,
-          genders: card.genders,
-          gmax: card.isGigantamaxVariant,
-          shiny: member.shiny,
-        }),
+        spriteSrc: memberSpritePath(card, member),
       });
     }
   }

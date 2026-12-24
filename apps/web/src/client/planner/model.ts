@@ -1,6 +1,7 @@
 import {
   EvolutionStage,
   ExperienceGroup,
+  MAX_TEAM_SIZE,
   PokemonColor,
   PokemonTagFilter,
   PokemonTypeName,
@@ -111,7 +112,11 @@ export const fillSlotsFromMembers = (
     null,
   ];
 
-  for (let index = 0; index < Math.min(6, members.length); index += 1) {
+  for (
+    let index = 0;
+    index < Math.min(MAX_TEAM_SIZE, members.length);
+    index += 1
+  ) {
     slots[index] = members[index] ?? null;
   }
 

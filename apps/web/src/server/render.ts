@@ -1,12 +1,12 @@
 import { DEFAULT_PUBLIC_ORIGIN } from "@poketeam/core/config";
 import { getGameSummary } from "@poketeam/core/domain";
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 import effectUiAssetManifest from "virtual:planner-effect-ui-assets";
 
 import { appRootId, AppShell, appStateId } from "../client/app/component.js";
-import { plannerCommandsLayer } from "../client/planner/command.js";
+import { ssrAppRuntimeLayer } from "../client/app/runtime.js";
 import { AppRoute } from "../client/routes.js";
 import { normalizePublicOrigin } from "./routes.js";
 
@@ -17,14 +17,20 @@ const escapeHtmlAttr = (value: string): string =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 
+const extractRenderedTitle = (headHtml: string, fallback: string): string => {
+  const match = /<title>(?<title>[^<]+)<\/title>/u.exec(headHtml);
+
+  return match?.groups?.title ?? fallback;
+};
+
 interface DocumentShellInput {
   readonly canonicalPath: string;
   readonly description: string;
   readonly extraPreloads?: readonly string[];
+  readonly renderedHead: string;
   readonly renderedHtml: string;
   readonly serializedState: string;
   readonly publicOrigin: string;
-  readonly title: string;
 }
 
 const buildDocumentHtml = (input: DocumentShellInput): string => {
@@ -37,6 +43,16 @@ const buildDocumentHtml = (input: DocumentShellInput): string => {
   };
 
   const canonicalUrl = `${normalizePublicOrigin(input.publicOrigin)}${input.canonicalPath}`;
+
+  const ogTitle = extractRenderedTitle(
+    input.renderedHead,
+    "Pokémon Team Planner"
+  );
+
+  const headTags =
+    input.renderedHead.trim().length > 0
+      ? input.renderedHead
+      : `<title>${escapeHtmlAttr(ogTitle)}</title>`;
 
   const fontPreloadLinks = entryAssets.fontPreloads
     .map(
@@ -66,10 +82,10 @@ const buildDocumentHtml = (input: DocumentShellInput): string => {
     <meta name="theme-color" content="#b81b32">
     <meta name="description" content="${escapeHtmlAttr(input.description)}">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="${escapeHtmlAttr(input.title)}">
+    <meta property="og:title" content="${escapeHtmlAttr(ogTitle)}">
     <meta property="og:description" content="${escapeHtmlAttr(input.description)}">
     <meta property="og:url" content="${escapeHtmlAttr(canonicalUrl)}">
-    <title>${escapeHtmlAttr(input.title)}</title>
+    ${headTags}
     <link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}">
     <link rel="icon" href="/favicon.ico">
     ${fontPreloadLinks}
@@ -84,14 +100,10 @@ const buildDocumentHtml = (input: DocumentShellInput): string => {
 </html>`;
 };
 
-const renderShellAt = (url: string) => {
-  const staticRouter = Router.static({ routes: AppRoute, url });
-  const renderLayer = Layer.provideMerge(plannerCommandsLayer, staticRouter);
-
-  return HtmlServer.renderToHtml(AppShell, Router.props(AppRoute)).pipe(
-    Effect.provide(renderLayer)
+const renderShellAt = (url: string) =>
+  HtmlServer.renderToHtml(AppShell, Router.props(AppRoute)).pipe(
+    Effect.provide(ssrAppRuntimeLayer(url))
   );
-};
 
 export const renderGamePickerHtml = Effect.fn("web.renderGamePickerHtml")(
   function* renderGamePickerHtml(publicOrigin: string = DEFAULT_PUBLIC_ORIGIN) {
@@ -102,9 +114,9 @@ export const renderGamePickerHtml = Effect.fn("web.renderGamePickerHtml")(
       description:
         "Build a six-Pokémon playthrough team across every mainline game with drag-and-drop party slots, live defensive balance, STAB coverage, and HM tracking.",
       publicOrigin,
+      renderedHead: rendered.head,
       renderedHtml: rendered.html,
       serializedState: HtmlServer.serializeState(rendered.state),
-      title: "Pokémon Team Planner",
     });
   }
 );
@@ -117,11 +129,6 @@ export const renderPlannerHtml = Effect.fn("web.renderPlannerHtml")(
     const canonicalPath = AppRoute.Plan.href({ params: { gameSlug } });
     const rendered = yield* renderShellAt(canonicalPath);
     const game = getGameSummary(gameSlug);
-
-    const title =
-      game === undefined
-        ? "Pokémon Team Planner"
-        : `${game.name} — Pokémon Team Planner`;
 
     const description =
       game === undefined
@@ -136,9 +143,9 @@ export const renderPlannerHtml = Effect.fn("web.renderPlannerHtml")(
       description,
       extraPreloads: dexModule === undefined ? [] : [dexModule],
       publicOrigin,
+      renderedHead: rendered.head,
       renderedHtml: rendered.html,
       serializedState: HtmlServer.serializeState(rendered.state),
-      title,
     });
   }
 );

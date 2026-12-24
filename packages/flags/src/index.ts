@@ -1,3 +1,5 @@
+export { configFlagsLayer } from "./config.js";
+
 export {
   makeMemoryFlags,
   memoryFlagsLayer,

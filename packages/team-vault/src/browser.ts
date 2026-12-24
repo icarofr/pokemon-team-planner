@@ -3,10 +3,11 @@ import {
   SavedTeamNotFoundError,
   TeamVaultUnavailableError,
 } from "@poketeam/core/planner-client";
-import type { SavedTeamValue } from "@poketeam/core/planner-client";
 import { TeamVault } from "@poketeam/core/ports";
 import type { SaveTeamInput } from "@poketeam/core/ports";
-import { DateTime, Effect, Layer, Random, Schema } from "effect";
+import { DateTime, Effect, Layer, Schema } from "effect";
+
+import { buildSavedRecord, createTeamId } from "./shared.js";
 
 export const TEAM_VAULT_STORAGE_KEY = "poketeam.team-vault.v1";
 
@@ -31,31 +32,6 @@ const encodePayload = Schema.encodeEffect(
 const emptyPayload: typeof BrowserVaultPayload.Type = {
   teams: [],
   version: 1,
-};
-
-const createTeamId = Effect.fn("TeamVault.browser.createId")(
-  function* createTeamId(now: DateTime.Utc) {
-    const suffix = yield* Random.nextIntBetween(100_000, 999_999);
-
-    return `team_${String(DateTime.toEpochMillis(now))}_${String(suffix)}`;
-  }
-);
-
-const buildSavedRecord = (
-  id: string,
-  createdAtIso: string,
-  input: SaveTeamInput
-): SavedTeamValue => {
-  const base: SavedTeamValue = {
-    createdAtIso,
-    game: input.game,
-    id,
-    members: input.members,
-    shareHash: input.shareHash,
-    title: input.title,
-  };
-
-  return input.notes === undefined ? base : { ...base, notes: input.notes };
 };
 
 export const makeBrowserTeamVault = (

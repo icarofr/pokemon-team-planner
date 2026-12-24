@@ -32,16 +32,11 @@ export const toRoman = (num: number): string => {
   return out;
 };
 
-export const typePill = <Msg>(
-  h: Html.H<Msg>,
-  typeName: PokemonTypeNameValue,
-  compact = false
-) =>
+export const typePill = <Msg>(h: Html.H<Msg>, typeName: PokemonTypeNameValue) =>
   h.span
     .key(typeName)
     .class(
-      "inline-flex items-center justify-center rounded-full font-semibold leading-none tracking-[0.01em]",
-      compact ? "px-2.5 py-1 text-[11px]" : "px-3 py-1 text-xs"
+      "inline-flex items-center justify-center rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none tracking-[0.01em]"
     )
     .style({
       backgroundColor: typeColorVar(typeName),

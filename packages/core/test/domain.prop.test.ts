@@ -129,6 +129,15 @@ describe("Pokémon domain properties", () => {
         teraType: "fire",
       });
     }
+
+    expect(getDexSectionsForGame("sv")).toBeDefined();
+    const gscWooper = decodeTeamHash("#gsc+194");
+
+    expect(Option.isSome(gscWooper)).toBe(true);
+
+    if (Option.isSome(gscWooper)) {
+      expect(gscWooper.value.members.map((m) => m.slug)).toEqual(["wooper"]);
+    }
   });
 
   it("computes HM coverage for Hoenn teams and respects Gen 1 Psychic/Fairy differences", () => {

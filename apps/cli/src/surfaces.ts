@@ -96,14 +96,15 @@ export const devtoolsRoutes = withDevtools(
   capabilities,
   ({ capabilities: all, recorded }) => {
     const api = toHttpApi("PokeTeamPlanner", recorded);
+    const recordedRpc = toRpc(recorded);
 
     return Layer.mergeAll(
       HttpApiBuilder.layer(api.api, { openapiPath: "/openapi.json" }).pipe(
         Layer.provide(api.layer)
       ),
       HttpApiScalar.layer(api.api, { path: "/docs" }),
-      RpcServer.layerHttp({ group: rpc.group, path: "/rpc" }).pipe(
-        Layer.provide(rpc.layer),
+      RpcServer.layerHttp({ group: recordedRpc.group, path: "/rpc" }).pipe(
+        Layer.provide(recordedRpc.layer),
         Layer.provide(RpcSerialization.layerJson)
       ),
       toolkitServer(all).pipe(

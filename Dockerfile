@@ -20,6 +20,8 @@ RUN printf '{"type":"module"}\n' > /tmp/app-package.json
 # Distroless Node 24 runtime — no shell, minimal attack surface
 FROM gcr.io/distroless/nodejs24-debian13:nonroot
 
+ARG PUBLIC_ORIGIN=https://pokeplanner.icaro.fr
+
 WORKDIR /app
 
 COPY --from=builder --chown=nonroot:nonroot /tmp/app-package.json /app/package.json
@@ -30,7 +32,7 @@ ENV NODE_ENV=production
 ENV APP_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
-ENV PUBLIC_ORIGIN=https://pokeplanner.icaro.fr
+ENV PUBLIC_ORIGIN=${PUBLIC_ORIGIN}
 
 EXPOSE 3000
 

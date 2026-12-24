@@ -30,9 +30,9 @@ Apply Rat Stack's official _Keep or cut_ guidance (`https://ratstack.sh` — _"N
 4. **Deepen validation, WebMCP, and UI state**:
    - Enforce unique Pokémon species inside `validateTeamForGame` across all validation callers (`planner-machine.ts`, `saveTeam`, `encodeTeamUrl`, browser vault saves).
    - Register `toWebMcp(publicWebContracts)` during planner hydration when `navigator.modelContext` is present.
-   - Extract shared `page-shell-view.ts`, nest `PlannerFilters` + `FilterFacet` (preserving filter-memoized Pokédex results), consolidate slot commits via `commitSlots`, fix `CopyShareUrlCmd` to report clipboard failure honestly, and tokenize chip badge colors.
+   - Extract shared `page-shell-view.ts`, nest `PlannerFilters` + `FilterFacet` (preserving filter-memoized Pokédex results), consolidate slot commits via `commitSlotsPatch`, fix `CopyShareUrlCmd` to report clipboard failure honestly, and tokenize chip badge colors.
 
 ## Consequences
 
 - **Positive**: 48 fewer dependencies, zero unused cloud credentials or dead adapters, explicit `/healthz` for homelab monitoring, CI boot-smoke verification of the exact production `node-server.js` entrypoint, and cleaner cartridge boundaries.
-- **Trade-off**: Re-introducing Cloudflare Workers/D1/R2/KV in the future requires adding a dedicated infra package and cloud adapters behind the existing `TeamVault`, `EventSink`, and `Flags` ports, which remain intentionally decoupled and Web-standard portable.
+- **Trade-off**: Re-introducing Cloudflare Workers/D1/R2/KV in the future requires adding a dedicated infra package and cloud adapters behind the existing `TeamVault`, `EventSink`, and `FeatureFlags` ports, which remain intentionally decoupled and Web-standard portable.

@@ -14,6 +14,7 @@ import rawDexes from "./data/dexes.json" with { type: "json" };
 import rawPokemon from "./data/pokemon.json" with { type: "json" };
 import rawVersions from "./data/versions.json" with { type: "json" };
 import { getGameSummary } from "./games.js";
+import { transferVersionTag } from "./text.js";
 
 export {
   formatHmLabel,
@@ -53,7 +54,7 @@ for (const [slug, pokemon] of Object.entries(pokemonData)) {
 
   slugByFormKey.set(key, slug);
 
-  if (!slugByBaseId.has(pokemon.base_id)) {
+  if (!slugByBaseId.has(pokemon.base_id) || pokemon.form_id === 0) {
     slugByBaseId.set(pokemon.base_id, slug);
   }
 }
@@ -139,7 +140,7 @@ export const extractGameDataSlice = (
   );
 
   if (game.transfer) {
-    allowedVersions.add(`transfer_${game.slug}`);
+    allowedVersions.add(transferVersionTag(game.slug));
   }
 
   const versions: Record<string, (typeof versionsData)[string]> = {};

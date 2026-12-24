@@ -5,7 +5,8 @@ import { Effect, Layer } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
 import { HttpRouter } from "effect/http";
 
-import { createPlannerRoutes, rewriteApiRequest } from "../server/backend.js";
+import { createPlannerRoutes } from "../server/backend.js";
+import { withSecurityHeaders } from "../server/routes.js";
 import { serverCartridgesLayer } from "../server/seams.js";
 
 const devRoutes = Layer.unwrap(
@@ -37,4 +38,8 @@ const devWebHandler = HttpRouter.toWebHandler(devRoutes, {
 });
 
 export const backend = (request: Request): Promise<Response> =>
-  devWebHandler.handler(rewriteApiRequest(request));
+  Effect.runPromise(
+    Effect.promise(() => devWebHandler.handler(request)).pipe(
+      Effect.map(withSecurityHeaders)
+    )
+  );

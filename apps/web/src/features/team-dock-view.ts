@@ -1,3 +1,4 @@
+import { MAX_TEAM_SIZE } from "@poketeam/core/planner-client";
 import type {
   GameSummaryValue,
   TeamMemberSpecValue,
@@ -11,6 +12,7 @@ import {
   DragSource,
 } from "../client/planner/model.js";
 import type { PlannerModelValue } from "../client/planner/model.js";
+import { parseSlotDragIndex } from "../client/planner/state.js";
 import { SLOT_DRAG_MIME, slotCardView } from "./slot-card-view.js";
 import { gameLogoDimensions } from "./ui/game-theme.js";
 import { linkIcon, shuffleIcon, trashIcon } from "./ui/icons.js";
@@ -19,6 +21,9 @@ import { Toggle } from "./ui/toggle.js";
 export { DEX_DRAG_MIME, SLOT_DRAG_MIME } from "./slot-card-view.js";
 
 type PlannerHtml = Html.H<PlannerMessageValue>;
+
+const SEGMENTED_TOGGLE_CLASS =
+  "h-8 border-transparent bg-transparent px-3 text-[13px] hover:bg-surface/60 data-[pressed]:border-transparent data-[pressed]:bg-surface data-[pressed]:text-foreground data-[pressed]:shadow-xs";
 
 const PARTY_PIP_IDS = [
   "slot-0",
@@ -113,7 +118,9 @@ export const teamDockView = (
                           .class(
                             "font-mono text-xs font-semibold tabular-nums text-muted-foreground"
                           )
-                          .children(`${members.length}/6 in party`)
+                          .children(
+                            `${members.length}/${MAX_TEAM_SIZE} in party`
+                          )
                       )
                   )
               ),
@@ -131,8 +138,7 @@ export const teamDockView = (
                       .on("click", PlannerMessage.RequestedRandomize())
                       .children(shuffleIcon(h, "h-3.5 w-3.5"), "Randomize"),
                     Toggle(h, {
-                      class:
-                        "h-8 border-transparent bg-transparent px-3 text-[13px] hover:bg-surface/60 data-[pressed]:border-transparent data-[pressed]:bg-surface data-[pressed]:text-foreground data-[pressed]:shadow-xs",
+                      class: SEGMENTED_TOGGLE_CLASS,
                       onToggle: () => PlannerMessage.ToggledDiversityMode(),
                       props: { pressed: model.preferTypeDiversity },
                     }).children("Diverse")
@@ -143,14 +149,12 @@ export const teamDockView = (
                   )
                   .children(
                     Toggle(h, {
-                      class:
-                        "h-8 border-transparent bg-transparent px-3 text-[13px] hover:bg-surface/60 data-[pressed]:border-transparent data-[pressed]:bg-surface data-[pressed]:text-foreground data-[pressed]:shadow-xs",
+                      class: SEGMENTED_TOGGLE_CLASS,
                       onToggle: () => PlannerMessage.ToggledAnalysis(),
                       props: { pressed: model.analysisOpen },
                     }).children("Analysis"),
                     Toggle(h, {
-                      class:
-                        "h-8 border-transparent bg-transparent px-3 text-[13px] hover:bg-surface/60 data-[pressed]:border-transparent data-[pressed]:bg-surface data-[pressed]:text-foreground data-[pressed]:shadow-xs",
+                      class: SEGMENTED_TOGGLE_CLASS,
                       onToggle: () => PlannerMessage.ToggledTogglesBar(),
                       props: { pressed: model.togglesVisible },
                     }).children("Controls")
@@ -198,15 +202,11 @@ export const teamDockView = (
                 .on("dragenter", PlannerMessage.EnteredTrashDropTarget())
                 .on("dragleave", PlannerMessage.LeftTrashDropTarget())
                 .on("drop", ({ data }) => {
-                  const rawIndex = data[SLOT_DRAG_MIME];
+                  const slotIndex = parseSlotDragIndex(data[SLOT_DRAG_MIME]);
 
-                  if (rawIndex !== undefined && /^\d+$/u.test(rawIndex)) {
-                    return PlannerMessage.DroppedSlotOnTrash({
-                      slotIndex: Math.trunc(Number(rawIndex)),
-                    });
-                  }
-
-                  return PlannerMessage.NoOp();
+                  return slotIndex === undefined
+                    ? PlannerMessage.NoOp()
+                    : PlannerMessage.DroppedSlotOnTrash({ slotIndex });
                 })
                 .children(
                   trashIcon(h, "h-4 w-4"),

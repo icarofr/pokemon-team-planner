@@ -8,15 +8,9 @@ import {
   TeamVaultUnavailableError,
 } from "@poketeam/core";
 import type { SaveTeamInput, SavedTeamValue } from "@poketeam/core";
-import {
-  DateTime,
-  Effect,
-  FileSystem,
-  Layer,
-  Path,
-  Random,
-  Schema,
-} from "effect";
+import { DateTime, Effect, FileSystem, Layer, Path, Schema } from "effect";
+
+import { buildSavedRecord, createTeamId } from "./shared.js";
 
 export const TEAM_VAULT_SQLITE_SCHEMA = `
 CREATE TABLE IF NOT EXISTS saved_teams (
@@ -75,14 +69,6 @@ const rowToSavedTeam = Effect.fn("TeamVault.sqlite.decodeRow")(
     };
 
     return row.notes === null ? base : { ...base, notes: row.notes };
-  }
-);
-
-const createTeamId = Effect.fn("TeamVault.sqlite.createId")(
-  function* createTeamId(now: DateTime.Utc) {
-    const suffix = yield* Random.nextIntBetween(100_000, 999_999);
-
-    return `team_${String(DateTime.toEpochMillis(now))}_${String(suffix)}`;
   }
 );
 
@@ -167,18 +153,7 @@ export const sqliteTeamVaultLayer = (dbPath: string) =>
           },
         });
 
-        const base: SavedTeamValue = {
-          createdAtIso,
-          game: input.game,
-          id,
-          members: input.members,
-          shareHash: input.shareHash,
-          title: input.title,
-        };
-
-        return input.notes === undefined
-          ? base
-          : { ...base, notes: input.notes };
+        return buildSavedRecord(id, createdAtIso, input);
       });
 
       const get = Effect.fn("TeamVault.sqlite.get")(function* get(id: string) {

@@ -494,7 +494,7 @@ export const compileGameDexFromData = (options: {
           bySlug.set(normalCard.slug, normalCard);
         }
 
-        if (!slugByBaseId.has(normalCard.baseId)) {
+        if (!slugByBaseId.has(normalCard.baseId) || normalCard.formId === 0) {
           slugByBaseId.set(normalCard.baseId, normalCard.slug);
         }
 
@@ -619,12 +619,32 @@ export const getPokemonForGame = (
 ): PokemonCardValue | undefined =>
   getCompiledGame(gameSlug)?.bySlug.get(pokemonSlug);
 
-export const resolveNumericOrSlug = (token: string): string | undefined => {
+export const resolveNumericOrSlug = (
+  token: string,
+  gameSlug?: string
+): string | undefined => {
+  const numeric = /^\d+$/u.test(token);
+
+  const targetCompiled =
+    gameSlug === undefined ? undefined : getCompiledGame(gameSlug);
+
+  if (targetCompiled !== undefined) {
+    if (numeric) {
+      const found = targetCompiled.slugByBaseId.get(Math.trunc(Number(token)));
+
+      if (found !== undefined) {
+        return found;
+      }
+    } else if (targetCompiled.bySlug.has(token)) {
+      return token;
+    }
+  }
+
   if (fullCatalogHooks.slugResolver !== undefined) {
     return fullCatalogHooks.slugResolver(token);
   }
 
-  if (/^\d+$/u.test(token)) {
+  if (numeric) {
     const id = Math.trunc(Number(token));
 
     for (const compiled of compiledGamesCache.values()) {

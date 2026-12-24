@@ -5,6 +5,7 @@ import type {
   TeamFiltersValue,
   TeamMemberSpecValue,
 } from "./schema.js";
+import { MAX_TEAM_SIZE } from "./text.js";
 
 const LCG_MODULUS = 2_147_483_647;
 
@@ -38,7 +39,11 @@ export const pickRandomTeam = (options: {
     }
   }
 
-  const targetCount = Math.max(0, Math.min(6, options.count ?? 6, pool.length));
+  const targetCount = Math.max(
+    0,
+    Math.min(MAX_TEAM_SIZE, options.count ?? MAX_TEAM_SIZE, pool.length)
+  );
+
   const selected: TeamMemberSpecValue[] = [];
   const usedTypes = new Set<string>();
   const remaining = [...pool];

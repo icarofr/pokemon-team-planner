@@ -35,7 +35,6 @@ export const PlannerMessage = UiSchema.TaggedEnum({
   ClosedVault: {},
   CopiedShareLink: { url: Schema.String },
   DeletedSavedTeam: { id: Schema.String },
-  DeletedSavedTeamFailed: { message: Schema.String },
   DroppedDexOnSlot: {
     slotIndex: Schema.Int,
     slug: Schema.NonEmptyString,
@@ -53,6 +52,7 @@ export const PlannerMessage = UiSchema.TaggedEnum({
     step: Schema.Int,
   },
   FailedCopyShareLink: {},
+  FailedDeleteSavedTeam: { message: Schema.String },
   FailedLoadVault: { message: Schema.String },
   FailedRandomize: { message: Schema.String },
   FailedSaveTeam: { message: Schema.String },
@@ -82,7 +82,7 @@ export const PlannerMessage = UiSchema.TaggedEnum({
   RequestedDeleteSavedTeam: { id: Schema.NonEmptyString },
   RequestedRandomize: {},
   RequestedSaveTeam: {},
-  SavedTeamSucceeded: { team: SavedTeam },
+  SavedTeam: { team: SavedTeam },
   SelectedTeraType: {
     slotIndex: Schema.Int,
     teraType: Schema.NullOr(PokemonTypeName),

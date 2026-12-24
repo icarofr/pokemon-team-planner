@@ -47,11 +47,11 @@
         "sourcePath": "packages/devtools/src/call-log.ts",
         "exportName": "CallLog"
       },
-      "pullOut": "Remove the development overlay, tool registrations and recording layers.",
+      "pullOut": "Remove the development backend MCP wiring, CLI --devtools server, and recording layers.",
       "systems": [
         "devtools"
       ],
-      "provision": "apps/web/src/dev/devtools/routes.ts"
+      "provision": "apps/web/src/dev/backend.ts"
     }
   }
 }

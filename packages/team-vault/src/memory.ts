@@ -2,6 +2,8 @@ import { SavedTeamNotFoundError, TeamVault } from "@poketeam/core";
 import type { SaveTeamInput, SavedTeamValue } from "@poketeam/core";
 import { DateTime, Effect, Layer, Ref } from "effect";
 
+import { buildSavedRecord } from "./shared.js";
+
 interface MemoryVaultState {
   readonly nextId: number;
   readonly records: ReadonlyMap<string, SavedTeamValue>;
@@ -42,23 +44,6 @@ const initialSeedTeams: readonly SavedTeamValue[] = [
     title: "Hoenn Run",
   },
 ];
-
-const buildSavedRecord = (
-  id: string,
-  createdAtIso: string,
-  input: SaveTeamInput
-): SavedTeamValue => {
-  const base: SavedTeamValue = {
-    createdAtIso,
-    game: input.game,
-    id,
-    members: input.members,
-    shareHash: input.shareHash,
-    title: input.title,
-  };
-
-  return input.notes === undefined ? base : { ...base, notes: input.notes };
-};
 
 export const makeMemoryTeamVault = Effect.fnUntraced(function* makeVault(
   seed: readonly SavedTeamValue[] = []

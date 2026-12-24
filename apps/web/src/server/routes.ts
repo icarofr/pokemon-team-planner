@@ -1,4 +1,5 @@
 import { DEFAULT_PUBLIC_ORIGIN } from "@poketeam/core/config";
+import { getGameSummary } from "@poketeam/core/games";
 
 const CONTENT_TYPES = new Map<string, string>([
   [".css", "text/css; charset=utf-8"],
@@ -15,6 +16,27 @@ const CONTENT_TYPES = new Map<string, string>([
   [".xml", "application/xml; charset=utf-8"],
 ]);
 
+export const SECURITY_HEADERS = {
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-content-type-options": "nosniff",
+} as const;
+
+export const withSecurityHeaders = (response: Response): Response => {
+  const headers = new Headers(response.headers);
+
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    if (!headers.has(name)) {
+      headers.set(name, value);
+    }
+  }
+
+  return new Response(response.body, {
+    headers,
+    status: response.status,
+    statusText: response.statusText,
+  });
+};
+
 export const isApiRoute = (pathname: string): boolean =>
   pathname === "/rpc" ||
   pathname.startsWith("/rpc/") ||
@@ -28,7 +50,7 @@ export const isHealthRoute = (pathname: string): boolean =>
   pathname === "/healthz" || pathname === "/healthz/";
 
 export const parsePlanGameSlug = (pathname: string): string | undefined => {
-  const match = /^\/plan\/(?<game>[a-z0-9_]+)\/?$/iu.exec(pathname);
+  const match = /^\/plan\/(?<game>[a-z0-9_-]+)\/?$/u.exec(pathname);
 
   return match?.groups?.game;
 };
@@ -51,7 +73,11 @@ export const prerenderCandidateFor = (pathname: string): string | undefined => {
 
   const game = parsePlanGameSlug(pathname);
 
-  return game === undefined ? undefined : `plan/${game}/index.html`;
+  if (game === undefined || getGameSummary(game) === undefined) {
+    return undefined;
+  }
+
+  return `plan/${game}/index.html`;
 };
 
 export const cacheControlFor = (pathname: string): string => {
@@ -79,3 +105,6 @@ export const normalizePublicOrigin = (rawOrigin?: string): string => {
 
   return trimmed.length > 0 ? trimmed : DEFAULT_PUBLIC_ORIGIN;
 };
+
+export const requestUrl = (host: string | undefined, path: string): URL =>
+  new URL(`http://${host ?? "127.0.0.1:3000"}${path}`);

@@ -285,18 +285,12 @@ importers:
 
   apps/web:
     dependencies:
-      '@effect/platform-browser':
-        specifier: 4.2.2
-        version: 4.2.2(effect@4.2.2)
       '@poketeam/capability':
         specifier: workspace:*
         version: link:../../packages/capability
       '@poketeam/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@poketeam/devtools':
-        specifier: workspace:*
-        version: link:../../packages/devtools
       '@poketeam/events':
         specifier: workspace:*
         version: link:../../packages/events
@@ -319,6 +313,9 @@ importers:
       '@effect/vitest':
         specifier: 4.2.2
         version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@24.19.4)(jsdom@31.0.1)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1)))
+      '@poketeam/devtools':
+        specifier: workspace:*
+        version: link:../../packages/devtools
       '@tailwindcss/vite':
         specifier: 4.3.5
         version: 4.3.5(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))
@@ -529,11 +526,6 @@ packages:
   '@clack/prompts@1.9.0':
     resolution: {integrity: sha512-tEj8X2No2A1c9NDnZECxiiJ8TP3vmFlN9tLlLeSaMqVW4tUmVG2R4qpv/eP4zymWxnymYLkLcIYVV0VcWj3RCQ==}
     engines: {node: '>= 20.12.0'}
-
-  '@effect/platform-browser@4.2.2':
-    resolution: {integrity: sha512-VUphrjxRR9C2ESbuaslo7bn1GGRaLgym3taVwerTxN++OHKsxBvXZRBcBNIaHHJyXVFIvG9qhqPaoEsio+rARA==}
-    peerDependencies:
-      effect: ^4.2.2
 
   '@effect/platform-node-shared@4.2.2':
     resolution: {integrity: sha512-Q61yhwkWlxfDVQnkl32talb9ZXkeE+Y9TL3l/3iOrpeaSyAz+s2m3HBKlcj9dREdtcaXc4C2IXmWpWkXw3HC5A==}
@@ -2263,10 +2255,6 @@ snapshots:
       fast-string-width: 3.0.2
       fast-wrap-ansi: 0.2.4
       sisteransi: 2.0.1
-
-  '@effect/platform-browser@4.2.2(effect@4.2.2)':
-    dependencies:
-      effect: 4.2.2
 
   '@effect/platform-node-shared@4.2.2(effect@4.2.2)':
     dependencies:

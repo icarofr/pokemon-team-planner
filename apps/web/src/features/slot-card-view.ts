@@ -1,6 +1,6 @@
 import {
-  formatSpritePath,
   getPokemonForGame,
+  MAX_TEAM_SIZE,
 } from "@poketeam/core/planner-client";
 import type {
   GameSummaryValue,
@@ -14,8 +14,12 @@ import { PlannerMessage } from "../client/planner/message.js";
 import type { PlannerMessageValue } from "../client/planner/message.js";
 import { DragSource } from "../client/planner/model.js";
 import type { PlannerModelValue } from "../client/planner/model.js";
-import { resolveDraggedSlug } from "../client/planner/slots.js";
-import { teraPopoverView } from "./tera-popover-view.js";
+import {
+  memberSpritePath,
+  parseSlotDragIndex,
+  resolveDraggedSlug,
+} from "../client/planner/state.js";
+import { teraPickerControl } from "./tera-popover-view.js";
 import {
   chevronLeftIcon,
   chevronRightIcon,
@@ -44,11 +48,11 @@ const parseSlotDropMessage = (
   data: Readonly<Record<string, string>>,
   slotIndex: number
 ): PlannerMessageValue => {
-  const fromSlot = data[SLOT_DRAG_MIME];
+  const fromIndex = parseSlotDragIndex(data[SLOT_DRAG_MIME]);
 
-  if (fromSlot !== undefined && /^\d+$/u.test(fromSlot)) {
+  if (fromIndex !== undefined) {
     return PlannerMessage.DroppedSlotOnSlot({
-      fromIndex: Math.trunc(Number(fromSlot)),
+      fromIndex,
       toIndex: slotIndex,
     });
   }
@@ -70,7 +74,8 @@ const slotTogglesRow = (
   game: GameSummaryValue,
   card: PokemonCardValue,
   member: TeamMemberSpecValue,
-  slotIndex: number
+  slotIndex: number,
+  isTeraOpen: boolean
 ) =>
   h.div
     .class(
@@ -109,20 +114,7 @@ const slotTogglesRow = (
           }).children(sparkleIcon(h, "h-3.5 w-3.5"))
         : false,
       game.tera && card.teraAllowed
-        ? Toggle(h, {
-            class: "h-7 gap-1 px-2.5 text-[11px]",
-            element: h.button.attr(
-              "aria-label",
-              `Choose Tera type for ${card.name}`
-            ),
-            onToggle: () => PlannerMessage.OpenedTeraPicker({ slotIndex }),
-            props: { pressed: member.teraType !== undefined },
-          }).children(
-            teraPrismIcon(h, "h-3 w-3"),
-            member.teraType === undefined
-              ? "Tera"
-              : capitalizeLabel(member.teraType)
-          )
+        ? teraPickerControl(h, game, card, member, slotIndex, isTeraOpen)
         : false
     );
 
@@ -165,7 +157,7 @@ const slotHeaderBar = (
       h.button
         .attr("type", "button")
         .attr("aria-label", `Move ${card.name} right`)
-        .disabled(slotIndex === 5)
+        .disabled(slotIndex === MAX_TEAM_SIZE - 1)
         .class(
           "poketeam-control inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-surface-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
         )
@@ -189,14 +181,7 @@ const slotSpriteBody = (
   slotIndex: number,
   primaryType: PokemonTypeNameValue
 ) => {
-  const spriteSrc = formatSpritePath({
-    baseId: card.baseId,
-    female: member.female,
-    formId: card.formId,
-    genders: card.genders,
-    gmax: card.isGigantamaxVariant,
-    shiny: member.shiny,
-  });
+  const spriteSrc = memberSpritePath(card, member);
 
   return h.button
     .attr("type", "button")
@@ -306,7 +291,7 @@ const slotTypePills = (
   teraType: PokemonTypeNameValue | undefined
 ) =>
   h.div.class("flex flex-wrap items-center justify-center gap-1").children(
-    ...card.types.map((typeName) => typePill(h, typeName, true)),
+    ...card.types.map((typeName) => typePill(h, typeName)),
     teraType === undefined
       ? false
       : h.span
@@ -344,7 +329,7 @@ const computeSlotFlags = (
     member !== null &&
     member.slug === model.highlightedSlug;
 
-  const draggedSlug = resolveDraggedSlug(model);
+  const draggedSlug = resolveDraggedSlug(model.dragSource, model.slots);
 
   const previewCard =
     isDropActive && draggedSlug !== null && draggedSlug !== member?.slug
@@ -414,10 +399,14 @@ export const slotCardView = (
       slotSpriteBody(h, card, member, slotIndex, primaryType),
       slotTypePills(h, card, member.teraType),
       model.togglesVisible
-        ? slotTogglesRow(h, game, card, member, slotIndex)
-        : false,
-      model.openTeraSlot === slotIndex
-        ? teraPopoverView(h, game, slotIndex, member.teraType)
+        ? slotTogglesRow(
+            h,
+            game,
+            card,
+            member,
+            slotIndex,
+            model.openTeraSlot === slotIndex
+          )
         : false
     );
 };

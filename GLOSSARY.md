@@ -7,7 +7,7 @@ Canonical terms for the Pokémon Team Planner Rat Stack architecture. Code ident
 - **Game (`GameSummary`)**: A supported mainline or spin-off Pokémon release (identified by slug, e.g. `sv`, `rse`, `rby`), carrying generation, version exclusives, regional Pokédex sections, type chart rules, and mechanic flags (`mega`, `gmax`, `tera`, `hms`).
 - **Dex (`DexSection`)**: Ordered regional or national sections of legal Pokémon forms (`PokemonCard`) available inside a specific **Game**.
 - **Slot**: One of six ordered positions (`0..5`) in a player's active party.
-- **Team**: Up to six unique `TeamMemberSpec` entries for a single **Game**, optionally carrying per-member modifiers (`shiny`, `gender`, `teraType`, `gmax`). Validated by the shared pure domain helper `validateTeamForGame`.
+- **Team**: Up to six unique `TeamMemberSpec` entries for a single **Game**, optionally carrying per-member modifiers (`female`, `shiny`, `teraType`; Gigantamax and alternate forms are distinct `slug` entries). Validated by the shared pure domain helper `validateTeamForGame`.
 - **Share Hash**: Stateless URL fragment encoding a **Game** and **Team** (e.g. `#sv+meowscarada+skeledirge`), round-tripped by `encodeTeamHash` and `decodeTeamHash`.
 - **TeamVault (`TeamVault`)**: Job-shaped `Context.Service` port in `@poketeam/core` for saving, listing, fetching, and deleting named teams.
 

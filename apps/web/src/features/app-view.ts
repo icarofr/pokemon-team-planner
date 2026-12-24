@@ -4,19 +4,19 @@ import {
 } from "@poketeam/core/planner-client";
 import type { Html } from "effect/ui/html";
 
-import { selectFilteredDex } from "../client/planner/derived.js";
 import { PlannerMessage } from "../client/planner/message.js";
 import type { PlannerMessageValue } from "../client/planner/message.js";
 import { compactMembersFromSlots } from "../client/planner/model.js";
 import type { PlannerModelValue } from "../client/planner/model.js";
+import { selectFilteredDex } from "../client/planner/state.js";
 import { analysisView } from "./analysis-view.js";
 import { filtersView } from "./filters-view.js";
 import { pageShellView } from "./page-shell-view.js";
 import { pokedexView } from "./pokedex-view.js";
 import { teamDockView } from "./team-dock-view.js";
 import { railThemeForGame } from "./ui/game-theme.js";
-import { closeIcon, vaultIcon } from "./ui/icons.js";
-import { vaultDrawerView } from "./vault-drawer-view.js";
+import { closeIcon } from "./ui/icons.js";
+import { vaultDrawerControl } from "./vault-drawer-view.js";
 
 type PlannerHtml = Html.H<PlannerMessageValue>;
 
@@ -52,7 +52,7 @@ const plannerWorkspaceView = (h: PlannerHtml, model: PlannerModelValue) => {
   const { sections: filteredSections, shownCount } = selectFilteredDex(
     allSections,
     game,
-    model
+    model.filters
   );
 
   return h.div
@@ -101,17 +101,8 @@ export const appView = (h: PlannerHtml, model: PlannerModelValue) => {
           );
 
   return pageShellView(h, {
-    headerActions: [
-      h.button
-        .attr("type", "button")
-        .class(
-          "poketeam-control inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-black/20 px-2.5 text-xs font-semibold whitespace-nowrap text-rail-ink hover:bg-black/30 sm:px-3.5 sm:text-[13px]"
-        )
-        .on("click", PlannerMessage.OpenedVault())
-        .children(vaultIcon(h, "h-3.5 w-3.5"), "Team Vault"),
-    ],
+    headerActions: [vaultDrawerControl(h, model)],
     main: plannerWorkspaceView(h, model),
-    overlay: vaultDrawerView(h, model),
     railTheme,
     toast,
   });

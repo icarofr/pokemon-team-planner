@@ -5,6 +5,9 @@ on:
     branches: [master]
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -13,17 +16,18 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Use Node.js 24.18.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          version: 11.29.0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run check
-      - run: pnpm turbo run test build --summarize
+          node-version: "24.18.0"
+      - name: Enable corepack pnpm
+        run: corepack enable && corepack prepare pnpm@11.29.0 --activate
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Run Rat Stack verification gate
+        run: pnpm turbo run check test build --summarize
       - name: Smoke-test production Node server
         run: |
           PORT=4185 HOST=127.0.0.1 node apps/web/dist/server/node-server.js &
@@ -36,8 +40,10 @@ jobs:
             sleep 0.25
           done
           curl -fsS http://127.0.0.1:4185/healthz | grep -q '"status":"ok"'
-          curl -fsS -I http://127.0.0.1:4185/healthz | grep -qi '200'
+          curl -fsS -I http://127.0.0.1:4185/healthz | grep -qi 'x-content-type-options: nosniff'
           curl -fsS http://127.0.0.1:4185/ | grep -q 'Select a game'
           curl -fsS http://127.0.0.1:4185/plan/sv | grep -q 'poketeam-app-ui'
-          curl -fsS http://127.0.0.1:4185/openapi.json | grep -q '/randomizeTeam'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4185/plan/unknown-slug)" = "404"
+          curl -fsS http://127.0.0.1:4185/openapi.json | grep -q '"/api/randomizeTeam"'
+          curl -fsS -X POST http://127.0.0.1:4185/api/randomizeTeam -H 'content-type: application/json' -d '{"game":"sv","count":3,"seed":42}' | grep -q '"coverageScore"'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4185/__rat/mcp)" = "404"

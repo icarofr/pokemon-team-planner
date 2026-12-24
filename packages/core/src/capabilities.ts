@@ -25,6 +25,7 @@ import {
   saveTeamContract,
 } from "./contracts.js";
 import { EventSink } from "./event-sink-port.js";
+import type { PlannerEventKindValue } from "./event-sink-port.js";
 import { filterDexSections } from "./filter.js";
 import { FeatureFlags } from "./flags-port.js";
 import { runAnalyzeTeamMachine } from "./planner-machine.js";
@@ -37,13 +38,31 @@ import {
 } from "./schema.js";
 import { decodeTeamHash, encodeTeamHash } from "./share-codec.js";
 import { TeamVault } from "./team-vault-port.js";
-import { validateTeamForGame } from "./validation.js";
+import { saveValidatedTeam, validateTeamForGame } from "./validation.js";
 
 const unknownGame = (game: string) =>
   new UnknownGameError({
     availableGames: listAllGames().map((item) => item.slug),
     game,
   });
+
+const recordSurfaceEvent = Effect.fn("planner.recordSurfaceEvent")(
+  function* recordSurfaceEvent(
+    game: string,
+    kind: PlannerEventKindValue,
+    memberCount?: number
+  ) {
+    const sink = yield* EventSink;
+    const surface = yield* CurrentSurface;
+    const now = yield* Clock.currentTimeMillis;
+
+    yield* sink.record(
+      memberCount === undefined
+        ? { game, kind, surface, timestampMs: now }
+        : { game, kind, memberCount, surface, timestampMs: now }
+    );
+  }
+);
 
 export const listGames = implement(
   listGamesContract,
@@ -85,16 +104,7 @@ export const listDex = implement(
       totalPokemon += section.entries.length;
     }
 
-    const sink = yield* EventSink;
-    const surface = yield* CurrentSurface;
-    const now = yield* Clock.currentTimeMillis;
-
-    yield* sink.record({
-      game: game.slug,
-      kind: "dex.filtered",
-      surface,
-      timestampMs: now,
-    });
+    yield* recordSurfaceEvent(game.slug, "dex.filtered");
 
     return {
       game,
@@ -173,17 +183,7 @@ export const randomizeTeam = implement(
       });
     }
 
-    const sink = yield* EventSink;
-    const surface = yield* CurrentSurface;
-    const now = yield* Clock.currentTimeMillis;
-
-    yield* sink.record({
-      game: game.slug,
-      kind: "team.randomized",
-      memberCount: members.length,
-      surface,
-      timestampMs: now,
-    });
+    yield* recordSurfaceEvent(game.slug, "team.randomized", members.length);
 
     return {
       analysis,
@@ -227,28 +227,14 @@ export const decodeTeamUrl = implement(
 export const saveTeam = implement(
   saveTeamContract,
   Effect.fn("planner.saveTeam")(function* saveTeamHandler(input) {
-    const game = yield* validateTeamForGame(input.game, input.members);
-    const vault = yield* TeamVault;
-
-    const saved = yield* vault.save({
-      game: game.slug,
+    const saved = yield* saveValidatedTeam({
+      game: input.game,
       members: input.members,
       notes: input.notes,
-      shareHash: encodeTeamHash(game.slug, input.members),
       title: input.title,
     });
 
-    const sink = yield* EventSink;
-    const surface = yield* CurrentSurface;
-    const now = yield* Clock.currentTimeMillis;
-
-    yield* sink.record({
-      game: game.slug,
-      kind: "team.saved",
-      memberCount: saved.members.length,
-      surface,
-      timestampMs: now,
-    });
+    yield* recordSurfaceEvent(saved.game, "team.saved", saved.members.length);
 
     return saved;
   })
@@ -281,17 +267,11 @@ export const deleteSavedTeam = implement(
 
     yield* vault.delete(input.id);
 
-    const sink = yield* EventSink;
-    const surface = yield* CurrentSurface;
-    const now = yield* Clock.currentTimeMillis;
-
-    yield* sink.record({
-      game: existing.game,
-      kind: "team.deleted",
-      memberCount: existing.members.length,
-      surface,
-      timestampMs: now,
-    });
+    yield* recordSurfaceEvent(
+      existing.game,
+      "team.deleted",
+      existing.members.length
+    );
 
     return { deleted: true, id: input.id };
   })

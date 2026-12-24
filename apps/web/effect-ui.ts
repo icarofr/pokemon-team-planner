@@ -1,4 +1,4 @@
-import { extractGameDataSlice } from "@poketeam/core/domain";
+import { extractGameDataSlice, listAllGames } from "@poketeam/core/domain";
 import { Predicate, Schema } from "effect";
 import type { Plugin } from "vite";
 
@@ -9,6 +9,8 @@ export const effectUiEntries = {
 const manifestFile = ".vite/manifest.json";
 
 const assetModule = "virtual:planner-effect-ui-assets";
+
+const dexIndexModule = "virtual:poketeam-dex-index";
 
 const dexModulePrefix = "virtual:poketeam-dex/";
 
@@ -175,6 +177,17 @@ export const effectUiPlugin = (): Plugin => {
       order: "post",
     },
     load(id) {
+      if (id === `\0${dexIndexModule}`) {
+        const entries = listAllGames()
+          .map(
+            (game) =>
+              `  ${JSON.stringify(game.slug)}: () => import(${JSON.stringify(`${dexModulePrefix}${game.slug}`)})`
+          )
+          .join(",\n");
+
+        return `export default {\n${entries}\n};\n`;
+      }
+
       if (id.startsWith(`\0${dexModulePrefix}`)) {
         const slug = id.slice(dexModulePrefix.length + 1);
         const slice = extractGameDataSlice(slug);
@@ -212,7 +225,11 @@ export const effectUiPlugin = (): Plugin => {
     },
     name: "planner-effect-ui",
     resolveId(id) {
-      if (id === assetModule || id.startsWith(dexModulePrefix)) {
+      if (
+        id === assetModule ||
+        id === dexIndexModule ||
+        id.startsWith(dexModulePrefix)
+      ) {
         return `\0${id}`;
       }
 

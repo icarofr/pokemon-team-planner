@@ -4,13 +4,13 @@ import type {
   PokemonCardValue,
   TeamFiltersValue,
 } from "./schema.js";
+import {
+  normalizeSearchText,
+  transferVersionTag,
+  VERSION_UNIVERSAL_TAG,
+} from "./text.js";
 
-export const normalizeSearchText = (value: string): string =>
-  value
-    .toLowerCase()
-    .normalize("NFD")
-    .replaceAll(/\p{Diacritic}/gu, "")
-    .trim();
+export { normalizeSearchText } from "./text.js";
 
 const matchesVersion = (
   card: PokemonCardValue,
@@ -26,9 +26,9 @@ const matchesVersion = (
   }
 
   const gameVersionSlugs = game.versions.map((v) => v.slug);
-  const transferTag = `transfer_${game.slug}`;
+  const transferTag = transferVersionTag(game.slug);
 
-  if (selectedVersions.includes("both")) {
+  if (selectedVersions.includes(VERSION_UNIVERSAL_TAG)) {
     const isUniversal =
       card.versions.length === 0 ||
       (gameVersionSlugs.every((slug) => !card.versions.includes(slug)) &&

@@ -15,7 +15,7 @@ export const createPlannerRoutes = <
 >(
   caps: Caps
 ) => {
-  const httpProjection = toHttpApi("PokeTeamPlanner", caps);
+  const httpProjection = toHttpApi("PokeTeamPlanner", caps, { prefix: "/api" });
   const rpcProjection = toRpc(caps);
 
   return Layer.mergeAll(
@@ -31,17 +31,4 @@ export const createPlannerRoutes = <
       Layer.provide(RpcSerialization.layerJson)
     )
   ).pipe(Layer.provide(webPlatformLayer));
-};
-
-export const rewriteApiRequest = (request: Request): Request => {
-  const url = new URL(request.url);
-
-  if (!url.pathname.startsWith("/api/")) {
-    return request;
-  }
-
-  return new Request(
-    new URL(url.pathname.slice(4) + url.search, url.origin),
-    request
-  );
 };

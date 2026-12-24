@@ -1,6 +1,14 @@
 import { describe, expect, it } from "@effect/vitest";
+import { Layer } from "effect";
 
-import { capabilities, codeMode, http, rpc, tools } from "../src/surfaces.js";
+import {
+  capabilities,
+  codeMode,
+  devtoolsRoutes,
+  http,
+  rpc,
+  tools,
+} from "../src/surfaces.js";
 
 describe("One contract, every surface projections", () => {
   it("projects all core capabilities consistently across HTTP/OpenAPI, RPC, MCP Toolkit, and Code Mode", () => {
@@ -17,5 +25,6 @@ describe("One contract, every surface projections", () => {
     expect(codeMode.declarations).toContain("saveTeam");
     expect(Object.keys(tools.toolkit.tools).length).toBe(names.length);
     expect(rpc.group.requests.size).toBe(names.length);
+    expect(Layer.isLayer(devtoolsRoutes)).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
-import { publicWebCapabilities, publicWebContracts } from "@poketeam/core";
+import { publicWebContracts } from "@poketeam/core";
 import { eventsOffLayer } from "@poketeam/core/events-off";
 import { flagsOffLayer } from "@poketeam/core/flags-off";
 import { teamVaultOffLayer } from "@poketeam/core/team-vault-off";
@@ -13,11 +13,12 @@ import {
   Predicate,
   Schema,
 } from "effect";
-import { HttpRouter } from "effect/http";
 
 import { detectWebMcpContext, plannerWebMcp } from "../src/client/web-mcp.js";
-import { createPlannerRoutes } from "../src/server/backend.js";
-import { handlePlannerRequest } from "../src/server/entry.server.js";
+import {
+  createWebHandler,
+  handlePlannerRequest,
+} from "../src/server/entry.server.js";
 import { tryStaticResponse } from "../src/server/node-app.js";
 
 const OpenApiPathsDocument = Schema.fromJsonString(
@@ -110,10 +111,17 @@ describe("Web server public surface, HTTP contracts & cartridge seams", () => {
         expect(svResponse.status).toBe(200);
 
         const unknownGame = yield* handlePlannerRequest(
-          new Request("http://poketeam.local/plan/not_a_real_game")
+          new Request("http://poketeam.local/plan/unknown-slug")
         );
 
         expect(unknownGame.status).toBe(404);
+        expect(yield* readText(unknownGame)).toContain("Unknown game");
+
+        const uppercaseGame = yield* handlePlannerRequest(
+          new Request("http://poketeam.local/plan/SV")
+        );
+
+        expect(uppercaseGame.status).toBe(404);
 
         const docsGet = yield* handlePlannerRequest(
           new Request("http://poketeam.local/docs/")
@@ -143,51 +151,54 @@ describe("Web server public surface, HTTP contracts & cartridge seams", () => {
   );
 
   it.effect(
-    "public OpenAPI & RPC routes work with all cartridges detached (app-level *-off seam proof)",
+    "createWebHandler honors custom PUBLIC_ORIGIN, advertises /api/* in OpenAPI, attaches security headers, and runs with all cartridges detached",
     () =>
       Effect.gen(function* testDetachedWebSurface() {
-        const routes = createPlannerRoutes(publicWebCapabilities).pipe(
-          Layer.provide(allCartridgesOffLayer)
+        const webHandler = createWebHandler({
+          cartridgesLayer: allCartridgesOffLayer,
+        });
+
+        const prerenderedHome = yield* webHandler.handleRequest(
+          new Request("https://staging.example.com/")
         );
 
-        const webHandler = HttpRouter.toWebHandler(routes, {
-          disableLogger: true,
-        });
+        expect(prerenderedHome.status).toBe(200);
+        expect(yield* readText(prerenderedHome)).toContain(
+          'href="https://staging.example.com/"'
+        );
 
-        const openApiResponse = yield* Effect.tryPromise({
-          catch: (cause) => new SurfaceTestError({ reason: String(cause) }),
-          try: () =>
-            webHandler.handler(
-              new Request("http://poketeam.local/openapi.json")
-            ),
-        });
+        const openApiResponse = yield* webHandler.handleRequest(
+          new Request("https://staging.example.com/openapi.json")
+        );
 
         expect(openApiResponse.status).toBe(200);
+        expect(openApiResponse.headers.get("x-content-type-options")).toBe(
+          "nosniff"
+        );
 
         const doc = yield* decodeOpenApi(yield* readText(openApiResponse));
         const paths = Object.keys(doc.paths);
 
-        expect(paths).toContain("/listGames");
-        expect(paths).toContain("/analyzeTeam");
-        expect(paths).toContain("/randomizeTeam");
-        expect(paths).not.toContain("/saveTeam");
-        expect(paths).not.toContain("/deleteSavedTeam");
-        expect(paths).not.toContain("/listSavedTeams");
-        expect(paths).not.toContain("/getSavedTeam");
+        expect(paths).toContain("/api/listGames");
+        expect(paths).toContain("/api/analyzeTeam");
+        expect(paths).toContain("/api/randomizeTeam");
+        expect(paths).not.toContain("/api/saveTeam");
+        expect(paths).not.toContain("/api/deleteSavedTeam");
+        expect(paths).not.toContain("/api/listSavedTeams");
+        expect(paths).not.toContain("/api/getSavedTeam");
 
-        const randomResponse = yield* Effect.tryPromise({
-          catch: (cause) => new SurfaceTestError({ reason: String(cause) }),
-          try: () =>
-            webHandler.handler(
-              new Request("http://poketeam.local/randomizeTeam", {
-                body: JSON.stringify({ count: 3, game: "sv", seed: 7 }),
-                headers: { "content-type": "application/json" },
-                method: "POST",
-              })
-            ),
-        });
+        const randomResponse = yield* webHandler.handleRequest(
+          new Request("https://staging.example.com/api/randomizeTeam", {
+            body: JSON.stringify({ count: 3, game: "sv", seed: 7 }),
+            headers: { "content-type": "application/json" },
+            method: "POST",
+          })
+        );
 
         expect(randomResponse.status).toBe(200);
+        expect(randomResponse.headers.get("x-content-type-options")).toBe(
+          "nosniff"
+        );
 
         const randomized = yield* decodeRandomize(
           yield* readText(randomResponse)
@@ -268,6 +279,15 @@ describe("Web server public surface, HTTP contracts & cartridge seams", () => {
           if (Option.isSome(prerendered)) {
             expect(prerendered.value.headers["cache-control"]).toBe("no-cache");
           }
+
+          const uppercasePrerendered = yield* tryStaticResponse(
+            root,
+            "/plan/SV",
+            "",
+            "GET"
+          );
+
+          expect(Option.isNone(uppercasePrerendered)).toBe(true);
 
           const withQuery = yield* tryStaticResponse(
             root,

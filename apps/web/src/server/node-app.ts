@@ -8,22 +8,24 @@ import {
   contentTypeFor,
   isDirectStaticPath,
   prerenderCandidateFor,
+  requestUrl,
+  SECURITY_HEADERS,
 } from "./routes.js";
 
 const readStaticCandidate = Effect.fn("web.node.readStaticCandidate")(
-  function* readStaticCandidate(
-    clientRoot: string,
-    relativePath: string,
-    pathname: string,
-    method: string
-  ) {
+  function* readStaticCandidate(options: {
+    readonly clientRoot: string;
+    readonly method: string;
+    readonly pathname: string;
+    readonly relativePath: string;
+  }) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const candidate = path.resolve(clientRoot, relativePath);
+    const candidate = path.resolve(options.clientRoot, options.relativePath);
 
     if (
-      candidate !== clientRoot &&
-      !candidate.startsWith(`${clientRoot}${path.sep}`)
+      candidate !== options.clientRoot &&
+      !candidate.startsWith(`${options.clientRoot}${path.sep}`)
     ) {
       return Option.none<HttpServerResponse.HttpServerResponse>();
     }
@@ -50,13 +52,12 @@ const readStaticCandidate = Effect.fn("web.node.readStaticCandidate")(
 
     return Option.some(
       HttpServerResponse.uint8Array(
-        method === "HEAD" ? new Uint8Array() : bytes.value,
+        options.method === "HEAD" ? new Uint8Array() : bytes.value,
         {
           contentType,
           headers: {
-            "cache-control": cacheControlFor(pathname),
-            "referrer-policy": "strict-origin-when-cross-origin",
-            "x-content-type-options": "nosniff",
+            ...SECURITY_HEADERS,
+            "cache-control": cacheControlFor(options.pathname),
           },
           status: 200,
         }
@@ -73,24 +74,24 @@ export const tryStaticResponse = Effect.fn("web.node.tryStatic")(
     method: string
   ) {
     if (isDirectStaticPath(pathname)) {
-      return yield* readStaticCandidate(
+      return yield* readStaticCandidate({
         clientRoot,
-        pathname.slice(1),
+        method,
         pathname,
-        method
-      );
+        relativePath: pathname.slice(1),
+      });
     }
 
     if (search.length === 0) {
       const prerendered = prerenderCandidateFor(pathname);
 
       if (prerendered !== undefined) {
-        return yield* readStaticCandidate(
+        return yield* readStaticCandidate({
           clientRoot,
-          prerendered,
+          method,
           pathname,
-          method
-        );
+          relativePath: prerendered,
+        });
       }
     }
 
@@ -99,10 +100,9 @@ export const tryStaticResponse = Effect.fn("web.node.tryStatic")(
 );
 
 const toWebRequest = Effect.fn("web.node.toWebRequest")(function* toWebRequest(
-  request: HttpServerRequest.HttpServerRequest
+  request: HttpServerRequest.HttpServerRequest,
+  url: URL
 ) {
-  const host = request.headers.host ?? "127.0.0.1:3000";
-  const url = new URL(`http://${host}${request.url}`);
   const headers = new Headers();
 
   for (const [name, value] of Object.entries(request.headers)) {
@@ -134,13 +134,13 @@ export const createNodeWebApp = Effect.fnUntraced(function* handleNodeRequest(
   const request = yield* HttpServerRequest.HttpServerRequest;
 
   if (!request.url.startsWith("/") || request.url.startsWith("//")) {
-    return HttpServerResponse.text("Bad Request", { status: 400 });
+    return HttpServerResponse.text("Bad Request", {
+      headers: SECURITY_HEADERS,
+      status: 400,
+    });
   }
 
-  const url = new URL(
-    `http://${request.headers.host ?? "127.0.0.1:3000"}${request.url}`
-  );
-
+  const url = requestUrl(request.headers.host, request.url);
   const method = request.method.toUpperCase();
 
   if (method === "GET" || method === "HEAD") {
@@ -156,7 +156,7 @@ export const createNodeWebApp = Effect.fnUntraced(function* handleNodeRequest(
     }
   }
 
-  const webRequest = yield* toWebRequest(request);
+  const webRequest = yield* toWebRequest(request, url);
 
   const webResponse = yield* handlePlannerRequest(
     webRequest,

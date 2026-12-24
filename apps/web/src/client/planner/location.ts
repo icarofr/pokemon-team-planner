@@ -2,7 +2,7 @@ import { Context, Stream } from "effect";
 import { Subscription } from "effect/ui";
 
 import { PlannerMessage } from "./message.js";
-import { DEX_EXPAND_STEP } from "./transitions.js";
+import { DEX_EXPAND_STEP } from "./state.js";
 
 export const PlannerHashStream = Context.Reference<Stream.Stream<string>>(
   "@poketeam/web/PlannerHashStream",

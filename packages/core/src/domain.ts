@@ -89,4 +89,12 @@ export { decodeTeamHash, encodeTeamHash } from "./share-codec.js";
 
 export type { DecodedTeamHash } from "./share-codec.js";
 
-export { validateTeamForGame } from "./validation.js";
+export {
+  MAX_TEAM_SIZE,
+  transferVersionTag,
+  VERSION_UNIVERSAL_TAG,
+} from "./text.js";
+
+export { saveValidatedTeam, validateTeamForGame } from "./validation.js";
+
+export type { SaveValidatedTeamInput } from "./validation.js";

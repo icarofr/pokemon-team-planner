@@ -11,6 +11,7 @@ import type {
   PokemonTypeNameValue,
   TeamMemberSpecValue,
 } from "./schema.js";
+import { MAX_TEAM_SIZE } from "./text.js";
 
 export interface DecodedTeamHash {
   readonly game: string;
@@ -69,7 +70,7 @@ export const encodeTeamHash = (
 ): string => {
   const parts: string[] = [gameSlug];
 
-  for (const member of members.slice(0, 6)) {
+  for (const member of members.slice(0, MAX_TEAM_SIZE)) {
     const modifiers: string[] = [];
 
     if (member.female === true) {
@@ -113,7 +114,7 @@ export const decodeTeamHash = (
   const members: TeamMemberSpecValue[] = [];
 
   for (const token of memberTokens) {
-    if (members.length >= 6 || token.length === 0) {
+    if (members.length >= MAX_TEAM_SIZE || token.length === 0) {
       break;
     }
 
@@ -123,7 +124,7 @@ export const decodeTeamHash = (
       continue;
     }
 
-    const resolvedSlug = resolveNumericOrSlug(rawIdentifier);
+    const resolvedSlug = resolveNumericOrSlug(rawIdentifier, gameSlug);
 
     if (resolvedSlug === undefined || seen.has(resolvedSlug)) {
       continue;

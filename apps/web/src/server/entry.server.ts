@@ -3,11 +3,12 @@ import {
   listAllGames,
   publicWebCapabilities,
 } from "@poketeam/core";
-import { DEFAULT_PUBLIC_ORIGIN } from "@poketeam/core/config";
-import { Effect, Layer } from "effect";
+import type { EventSink, FeatureFlags, TeamVault } from "@poketeam/core/ports";
+import { Effect, Layer, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 
-import { createPlannerRoutes, rewriteApiRequest } from "./backend.js";
+import { AppRoute } from "../client/routes.js";
+import { createPlannerRoutes } from "./backend.js";
 import { renderGamePickerHtml, renderPlannerHtml } from "./render.js";
 import {
   isApiRoute,
@@ -15,21 +16,18 @@ import {
   isHealthRoute,
   normalizePublicOrigin,
   parsePlanGameSlug,
+  SECURITY_HEADERS,
+  withSecurityHeaders,
 } from "./routes.js";
 import { serverCartridgesLayer } from "./seams.js";
 
-const apiRoutes = createPlannerRoutes(publicWebCapabilities).pipe(
-  Layer.provide(serverCartridgesLayer)
-);
-
-const apiWebHandler = HttpRouter.toWebHandler(apiRoutes, {
-  disableLogger: true,
-});
-
-const SECURITY_HEADERS = {
-  "referrer-policy": "strict-origin-when-cross-origin",
-  "x-content-type-options": "nosniff",
-} as const;
+class BackendProxyError extends Schema.TaggedError<
+  BackendProxyError,
+  { readonly brand: unique symbol }
+>()("BackendProxyError", {
+  cause: Schema.Unknown,
+  pathname: Schema.String,
+}) {}
 
 const htmlResponse = (html: string, method: string, status = 200): Response =>
   new Response(method === "HEAD" ? null : html, {
@@ -120,87 +118,150 @@ const notFoundHtml = styledShellPage({
   title: "404 — Pokémon Team Planner",
 });
 
-export const handlePlannerRequest = Effect.fn("web.handlePlannerRequest")(
-  function* handlePlannerRequest(
-    request: Request,
-    publicOrigin: string = DEFAULT_PUBLIC_ORIGIN
-  ) {
-    const url = new URL(request.url);
-    const method = request.method.toUpperCase();
-    const origin = normalizePublicOrigin(publicOrigin);
+const resolveRequestOrigin = (
+  url: URL,
+  explicitOrigin: string | undefined,
+  defaultOrigin: string | undefined
+): string => {
+  if (explicitOrigin !== undefined && explicitOrigin.trim().length > 0) {
+    return normalizePublicOrigin(explicitOrigin);
+  }
 
-    if (isDevOnlyRoute(url.pathname)) {
-      return htmlResponse(notFoundHtml, method, 404);
-    }
+  if (defaultOrigin !== undefined && defaultOrigin.trim().length > 0) {
+    return normalizePublicOrigin(defaultOrigin);
+  }
 
-    if (isApiRoute(url.pathname)) {
-      const forwarded = rewriteApiRequest(request);
+  if (url.protocol === "https:" || url.protocol === "http:") {
+    return normalizePublicOrigin(url.origin);
+  }
 
-      return yield* Effect.tryPromise({
-        catch: () => new Response("Backend error", { status: 500 }),
-        try: () => apiWebHandler.handler(forwarded),
-      }).pipe(Effect.catch((error) => Effect.succeed(error)));
-    }
+  return normalizePublicOrigin();
+};
 
-    if (method !== "GET" && method !== "HEAD") {
-      return methodNotAllowedResponse();
-    }
+export interface WebHandlerOptions {
+  readonly cartridgesLayer?: Layer.Layer<EventSink | FeatureFlags | TeamVault>;
+  readonly publicOrigin?: string;
+}
 
-    if (isHealthRoute(url.pathname)) {
-      return healthResponse(method);
-    }
+export const createWebHandler = (options: WebHandlerOptions = {}) => {
+  const apiRoutes = createPlannerRoutes(publicWebCapabilities).pipe(
+    Layer.provide(options.cartridgesLayer ?? serverCartridgesLayer)
+  );
 
-    if (url.pathname === "/docs" || url.pathname === "/docs/") {
-      return htmlResponse(openApiDocsHtml, method, 200);
-    }
+  const apiWebHandler = HttpRouter.toWebHandler(apiRoutes, {
+    disableLogger: true,
+  });
 
-    if (url.pathname === "/") {
-      const html = yield* renderGamePickerHtml(origin).pipe(Effect.orDie);
+  const handleRequest = Effect.fn("web.handlePlannerRequest")(
+    function* handleRequest(request: Request, publicOrigin?: string) {
+      const url = new URL(request.url);
+      const method = request.method.toUpperCase();
 
-      return htmlResponse(html, method, 200);
-    }
-
-    if (url.pathname === "/plan" || url.pathname === "/plan/") {
-      return new Response(null, {
-        headers: { ...SECURITY_HEADERS, location: "/" },
-        status: 302,
-      });
-    }
-
-    const gameSlug = parsePlanGameSlug(url.pathname);
-
-    if (gameSlug !== undefined) {
-      if (getGameSummary(gameSlug) === undefined) {
-        return htmlResponse(
-          styledShellPage({
-            body: `<p>No Pokémon game matched <code>${gameSlug}</code>.</p>
-        <div class="actions"><a class="btn btn-primary" href="/">Choose a game</a></div>`,
-            heading: "Unknown game",
-            title: "404 — Pokémon Team Planner",
-          }),
-          method,
-          404
-        );
-      }
-
-      const html = yield* renderPlannerHtml(gameSlug, origin).pipe(
-        Effect.orDie
+      const origin = resolveRequestOrigin(
+        url,
+        publicOrigin,
+        options.publicOrigin
       );
 
-      return htmlResponse(html, method, 200);
-    }
+      if (isDevOnlyRoute(url.pathname)) {
+        return htmlResponse(notFoundHtml, method, 404);
+      }
 
-    return htmlResponse(notFoundHtml, method, 404);
-  }
-);
+      if (isApiRoute(url.pathname)) {
+        const proxied = yield* Effect.tryPromise({
+          catch: (cause) =>
+            new BackendProxyError({ cause, pathname: url.pathname }),
+          try: () => apiWebHandler.handler(request),
+        }).pipe(
+          Effect.map(withSecurityHeaders),
+          Effect.catchTag("BackendProxyError", (error) =>
+            Effect.logError("Web API proxy failed", error).pipe(
+              Effect.as(
+                withSecurityHeaders(
+                  new Response("Backend error", {
+                    headers: { "content-type": "text/plain; charset=utf-8" },
+                    status: 500,
+                  })
+                )
+              )
+            )
+          )
+        );
+
+        return proxied;
+      }
+
+      if (method !== "GET" && method !== "HEAD") {
+        return methodNotAllowedResponse();
+      }
+
+      if (isHealthRoute(url.pathname)) {
+        return healthResponse(method);
+      }
+
+      if (url.pathname === "/docs" || url.pathname === "/docs/") {
+        return htmlResponse(openApiDocsHtml, method, 200);
+      }
+
+      if (url.pathname === "/") {
+        const html = yield* renderGamePickerHtml(origin).pipe(Effect.orDie);
+
+        return htmlResponse(html, method, 200);
+      }
+
+      if (url.pathname === "/plan" || url.pathname === "/plan/") {
+        return new Response(null, {
+          headers: { ...SECURITY_HEADERS, location: "/" },
+          status: 302,
+        });
+      }
+
+      const gameSlug = parsePlanGameSlug(url.pathname);
+
+      if (gameSlug !== undefined) {
+        if (getGameSummary(gameSlug) === undefined) {
+          return htmlResponse(
+            styledShellPage({
+              body: `<p>No Pokémon game matched <code>${gameSlug}</code>.</p>
+        <div class="actions"><a class="btn btn-primary" href="/">Choose a game</a></div>`,
+              heading: "Unknown game",
+              title: "404 — Pokémon Team Planner",
+            }),
+            method,
+            404
+          );
+        }
+
+        const html = yield* renderPlannerHtml(gameSlug, origin).pipe(
+          Effect.orDie
+        );
+
+        return htmlResponse(html, method, 200);
+      }
+
+      return htmlResponse(notFoundHtml, method, 404);
+    }
+  );
+
+  return {
+    fetch: (request: Request): Promise<Response> =>
+      Effect.runPromise(handleRequest(request)),
+    handleRequest,
+  } as const;
+};
+
+const defaultWebHandler = createWebHandler();
+
+export const handlePlannerRequest = defaultWebHandler.handleRequest;
 
 export const prerenderPaths: readonly string[] = [
-  "/",
+  AppRoute.Home.href(),
   "/docs",
-  ...listAllGames().map((game) => `/plan/${game.slug}`),
+  ...listAllGames().map((game) =>
+    AppRoute.Plan.href({ params: { gameSlug: game.slug } })
+  ),
 ];
 
 export default {
-  fetch: (request: Request): Promise<Response> =>
-    Effect.runPromise(handlePlannerRequest(request)),
+  fetch: defaultWebHandler.fetch,
 };

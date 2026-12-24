@@ -68,8 +68,8 @@ const GAME_LOGO_DIMENSIONS = new Map<string, LogoDimensions>([
 
 const DEFAULT_LOGO_DIMENSIONS: LogoDimensions = { height: 64, width: 200 };
 
-export const railThemeForGame = (gameSlug: string | null): GameRailTheme =>
-  gameSlug === null ? "crimson" : (GAME_RAIL_THEMES.get(gameSlug) ?? "crimson");
+export const railThemeForGame = (gameSlug: string): GameRailTheme =>
+  GAME_RAIL_THEMES.get(gameSlug) ?? "crimson";
 
 export const gameLogoDimensions = (gameSlug: string): LogoDimensions =>
   GAME_LOGO_DIMENSIONS.get(gameSlug) ?? DEFAULT_LOGO_DIMENSIONS;

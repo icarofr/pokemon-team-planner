@@ -8,10 +8,7 @@ import { PlannerMessage } from "../client/planner/message.js";
 import type { PlannerMessageValue } from "../client/planner/message.js";
 import { DragSource } from "../client/planner/model.js";
 import type { PlannerModelValue } from "../client/planner/model.js";
-import {
-  DEX_EXPAND_STEP,
-  sectionLimitFor,
-} from "../client/planner/transitions.js";
+import { DEX_EXPAND_STEP, sectionLimitFor } from "../client/planner/state.js";
 import { DEX_DRAG_MIME } from "./slot-card-view.js";
 import { checkIcon } from "./ui/icons.js";
 import { typeColorVar, typePill } from "./ui/type-badge.js";
@@ -96,7 +93,7 @@ const dexCard = (
           .class(
             "mt-auto flex w-full flex-wrap items-center justify-center gap-1 pt-1"
           )
-          .children(...card.types.map((t) => typePill(h, t, true)))
+          .children(...card.types.map((t) => typePill(h, t)))
       )
   );
 };

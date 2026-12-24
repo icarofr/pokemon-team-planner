@@ -1,10 +1,25 @@
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { Command, Router } from "effect/ui";
 
-import { focusSearchCommand } from "../focus-search.js";
+import { BrowserHost } from "../browser-host.js";
 import { PlannerMessage } from "./message.js";
 
-export const FocusSearchCmd = focusSearchCommand(
+export const focusInputCommand = <Msg>(
+  id: string,
+  selector: string,
+  noOp: () => Msg
+) =>
+  Command.make(id, { args: {} }, () =>
+    Effect.gen(function* runFocusInput() {
+      const host = yield* BrowserHost;
+
+      yield* host.focusInput(selector);
+
+      return noOp();
+    })
+  );
+
+export const FocusSearchCmd = focusInputCommand(
   "planner/FocusSearch",
   "#pokemon-search",
   () => PlannerMessage.NoOp()
@@ -14,12 +29,9 @@ export const ReadInitialHashCmd = Command.make(
   "planner/ReadInitialHash",
   { args: {} },
   () =>
-    Effect.sync(() => {
-      if (!("window" in globalThis)) {
-        return PlannerMessage.NoOp();
-      }
-
-      const { hash } = window.location;
+    Effect.gen(function* readInitialHash() {
+      const host = yield* BrowserHost;
+      const hash = yield* host.readHash();
 
       if (hash.length <= 1 || hash.startsWith("#dex-")) {
         return PlannerMessage.NoOp();
@@ -38,14 +50,10 @@ export const SyncBrowserUrlCmd = Command.make(
     },
   },
   ({ scrollToTop, url }) =>
-    Effect.sync(() => {
-      if ("window" in globalThis) {
-        window.history.replaceState(window.history.state, "", url);
+    Effect.gen(function* syncBrowserUrl() {
+      const host = yield* BrowserHost;
 
-        if (scrollToTop === true) {
-          window.scrollTo({ behavior: "instant", top: 0 });
-        }
-      }
+      yield* host.replaceUrl(url, scrollToTop === true);
 
       return PlannerMessage.NoOp();
     })
@@ -72,38 +80,10 @@ export const ScrollToSectionCmd = Command.make(
   "planner/ScrollToSection",
   { args: { slug: Schema.NonEmptyString } },
   ({ slug }) =>
-    Effect.sync(() => {
-      if (!("document" in globalThis && "window" in globalThis)) {
-        return PlannerMessage.NoOp();
-      }
+    Effect.gen(function* scrollToSection() {
+      const host = yield* BrowserHost;
 
-      const target = document.querySelector(`#dex-${slug}`);
-
-      if (target === null) {
-        return PlannerMessage.NoOp();
-      }
-
-      const dock = document.querySelector<HTMLElement>("[data-team-dock]");
-      const dockStyle = dock === null ? null : window.getComputedStyle(dock);
-
-      const offset =
-        dock !== null && dockStyle?.position === "sticky"
-          ? dock.getBoundingClientRect().height + 16
-          : 16;
-
-      const top = Math.max(
-        0,
-        window.scrollY + target.getBoundingClientRect().top - offset
-      );
-
-      const prefersReducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-
-      window.scrollTo({
-        behavior: prefersReducedMotion ? "instant" : "smooth",
-        top,
-      });
+      yield* host.scrollToSection(slug);
 
       return PlannerMessage.NoOp();
     })
@@ -114,22 +94,12 @@ export const CopyShareUrlCmd = Command.make(
   { args: { path: Schema.String } },
   ({ path }) =>
     Effect.gen(function* copyUrl() {
-      if (!("window" in globalThis)) {
-        return PlannerMessage.FailedCopyShareLink();
-      }
+      const host = yield* BrowserHost;
+      const copied = yield* host.copyShareUrl(path);
 
-      const fullUrl = new URL(path, window.location.origin).toString();
-
-      if (navigator.clipboard === undefined) {
-        return PlannerMessage.FailedCopyShareLink();
-      }
-
-      return yield* Effect.tryPromise({
-        catch: () => PlannerMessage.FailedCopyShareLink(),
-        try: () => navigator.clipboard.writeText(fullUrl),
-      }).pipe(
-        Effect.as(PlannerMessage.CopiedShareLink({ url: fullUrl })),
-        Effect.orElseSucceed(() => PlannerMessage.FailedCopyShareLink())
-      );
+      return Option.match(copied, {
+        onNone: () => PlannerMessage.FailedCopyShareLink(),
+        onSome: (url) => PlannerMessage.CopiedShareLink({ url }),
+      });
     })
 );

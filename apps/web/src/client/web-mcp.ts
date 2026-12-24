@@ -2,9 +2,8 @@ import { toWebMcp } from "@poketeam/capability/web-mcp";
 import type { WebMcpContext } from "@poketeam/capability/web-mcp";
 import { publicWebContracts } from "@poketeam/core/contracts";
 import { Effect, Option, Predicate, Schema } from "effect";
-import { RpcClient } from "effect/rpc";
 
-import { plannerRpcGroup, plannerRpcProtocol } from "./rpc.js";
+import { PlannerRpc } from "./rpc.js";
 
 export const plannerWebMcp = toWebMcp(publicWebContracts);
 
@@ -30,9 +29,7 @@ export const detectWebMcpContext = (
 
 export const registerPlannerWebMcp = Effect.fn("web.registerPlannerWebMcp")(
   function* registerPlannerWebMcp(context: WebMcpContext, signal: AbortSignal) {
-    const call = yield* RpcClient.make(plannerRpcGroup.group).pipe(
-      Effect.provide(plannerRpcProtocol)
-    );
+    const call = yield* PlannerRpc;
 
     yield* plannerWebMcp.register(context, call, { signal });
   }

@@ -10,7 +10,7 @@ export class DeleteSavedTeamCmd extends Command.Service<DeleteSavedTeamCmd>()(
     args: { id: Schema.NonEmptyString },
     success: Schema.Union([
       PlannerMessage.cases.DeletedSavedTeam,
-      PlannerMessage.cases.DeletedSavedTeamFailed,
+      PlannerMessage.cases.FailedDeleteSavedTeam,
     ]),
   }
 ) {
@@ -22,7 +22,7 @@ export class DeleteSavedTeamCmd extends Command.Service<DeleteSavedTeamCmd>()(
         vault.delete(id).pipe(
           Effect.match({
             onFailure: (error) =>
-              PlannerMessage.DeletedSavedTeamFailed({
+              PlannerMessage.FailedDeleteSavedTeam({
                 message: String(error),
               }),
             onSuccess: () => PlannerMessage.DeletedSavedTeam({ id }),

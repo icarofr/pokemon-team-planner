@@ -1,9 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
 import "@poketeam/core/domain";
-import { Deferred, Effect, Layer } from "effect";
+import { Deferred, Effect, Layer, Option } from "effect";
 import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
+import { Dialog, DialogEvents } from "effect/ui/kit";
 import { Locator, TestHost } from "effect/ui/testing";
 
 import {
@@ -12,11 +13,12 @@ import {
   appStateId,
 } from "../src/client/app/component.js";
 import { hydrateApp } from "../src/client/app/hydration.js";
+import { ssrAppRuntimeLayer } from "../src/client/app/runtime.js";
+import { createMemoryBrowserHost } from "../src/client/browser-host.js";
 import { GamePickerApp } from "../src/client/game-picker/component.js";
 import {
   CopyShareUrlCmd,
   LoadVaultCmd,
-  plannerCommandsLayer,
   RandomizeTeamCmd,
   ReadInitialHashCmd,
   SaveTeamCmd,
@@ -25,6 +27,15 @@ import {
 } from "../src/client/planner/command.js";
 import { PlannerApp } from "../src/client/planner/component.js";
 import { PlannerMessage } from "../src/client/planner/message.js";
+import {
+  DragSource,
+  initialPlannerModel,
+} from "../src/client/planner/model.js";
+import {
+  commitSlotsPatch,
+  expandSectionLimits,
+  sanitizeModelForRestore,
+} from "../src/client/planner/state.js";
 import { AppRoute } from "../src/client/routes.js";
 import {
   DEX_DRAG_MIME,
@@ -44,7 +55,8 @@ describe("SPA AppShell (effect/ui/Router) & PlannerApp Effect UI scenes", () => 
 
       const appTestLayer = Layer.mergeAll(
         TestHost.layer(),
-        Layer.provideMerge(plannerCommandsLayer, routerLayer)
+        ssrAppRuntimeLayer(AppRoute.Home.href()),
+        routerLayer
       );
 
       return Effect.scoped(
@@ -224,7 +236,11 @@ describe("SPA AppShell (effect/ui/Router) & PlannerApp Effect UI scenes", () => 
           )
           .toExist();
 
-        scene.click(HtmlLocator.role("button", { name: "Team Vault" }));
+        scene.childEmit(
+          Dialog,
+          "team-vault",
+          DialogEvents.RequestedOpen({ triggerId: null })
+        );
         scene.resolve(LoadVaultCmd, PlannerMessage.LoadedVault({ teams: [] }));
         scene.expect(Locator.text("Save current team")).toExist();
 
@@ -234,7 +250,7 @@ describe("SPA AppShell (effect/ui/Router) & PlannerApp Effect UI scenes", () => 
         scene.click(HtmlLocator.role("button", { name: "Save to vault" }));
         scene.resolve(
           SaveTeamCmd,
-          PlannerMessage.SavedTeamSucceeded({
+          PlannerMessage.SavedTeam({
             team: {
               createdAtIso: "2026-12-22T00:00:00.000Z",
               game: "sv",
@@ -246,7 +262,11 @@ describe("SPA AppShell (effect/ui/Router) & PlannerApp Effect UI scenes", () => 
           })
         );
         scene.expect(Locator.text("Paldea Run")).toExist();
-        scene.fireDocument("keydown", { key: "Escape" });
+        scene.childEmit(
+          Dialog,
+          "team-vault",
+          DialogEvents.RequestedClose({ reason: "escape-key" })
+        );
         scene.expect(Locator.text("Save current team")).toBeAbsent();
 
         scene.click(HtmlLocator.role("button", { name: "Clear" }));
@@ -322,25 +342,50 @@ describe("SPA AppShell (effect/ui/Router) & PlannerApp Effect UI scenes", () => 
     expect(Layer.isLayer(Router.memory({ routes: AppRoute }))).toBe(true);
   });
 
+  it("PlannerState clears openTeraSlot on commit, expands secondary dex sections by exact step, and sanitizes restore snapshots", () => {
+    const base = {
+      ...initialPlannerModel({
+        gameSlug: "sv",
+        initialMembers: [{ slug: "sprigatito" }],
+      }),
+      dragSource: DragSource.TeamSlot({ slotIndex: 0 }),
+      openTeraSlot: 0,
+      savingTeam: true,
+      toast: "Saving",
+      vaultOpen: true,
+    };
+
+    const committed = commitSlotsPatch(base, base.slots);
+
+    expect(committed.openTeraSlot).toBeNull();
+    expect(committed.hoverDropSlot).toBeNull();
+
+    const restored = sanitizeModelForRestore(base);
+
+    expect(restored.savingTeam).toBe(false);
+    expect(restored.vaultOpen).toBe(false);
+    expect(restored.openTeraSlot).toBeNull();
+    expect(restored.toast).toBeNull();
+
+    const expandedSecondary = expandSectionLimits(
+      {},
+      "sv",
+      "paldea_kitakami",
+      72
+    );
+
+    expect(expandedSecondary.paldea_kitakami).toBe(80);
+  });
+
   it.effect(
     "hydrateApp keeps BrowserRouter alive so anchor clicks navigate client-side without full page reloads",
     () =>
       Effect.scoped(
         Effect.gen(function* testHydratedLinkInterception() {
-          const staticRouter = Router.static({
-            routes: AppRoute,
-            url: AppRoute.Home.href(),
-          });
-
-          const renderLayer = Layer.provideMerge(
-            plannerCommandsLayer,
-            staticRouter
-          );
-
           const rendered = yield* HtmlServer.renderToHtml(
             AppShell,
             Router.props(AppRoute)
-          ).pipe(Effect.provide(renderLayer));
+          ).pipe(Effect.provide(ssrAppRuntimeLayer(AppRoute.Home.href())));
 
           window.history.replaceState(null, "", "/");
           document.body.innerHTML = `<div id="${appRootId}">${rendered.html}</div><script id="${appStateId}" type="application/json">${HtmlServer.serializeState(rendered.state)}</script>`;
@@ -420,5 +465,40 @@ describe("SPA AppShell (effect/ui/Router) & PlannerApp Effect UI scenes", () => 
           expect(window.location.pathname).toBe("/");
         })
       )
+  );
+
+  it.effect(
+    "createMemoryBrowserHost records URL syncs, share copies, focus, and section scrolls without touching globals",
+    () =>
+      Effect.gen(function* testMemoryBrowserHost() {
+        const memory = createMemoryBrowserHost({
+          initialHash: "#sv+sprigatito",
+          origin: "https://staging.example.com",
+        });
+
+        expect(yield* memory.host.readHash()).toBe("#sv+sprigatito");
+        yield* memory.host.replaceUrl("/plan/sv#sv+fuecoco", true);
+        expect(yield* memory.host.readHash()).toBe("#sv+fuecoco");
+        expect(memory.replacedUrls).toEqual(["/plan/sv#sv+fuecoco"]);
+
+        const copied = yield* memory.host.copyShareUrl("/plan/sv#sv+fuecoco");
+
+        expect(Option.getOrUndefined(copied)).toBe(
+          "https://staging.example.com/plan/sv#sv+fuecoco"
+        );
+
+        yield* memory.host.focusInput("#pokemon-search");
+        yield* memory.host.scrollToSection("paldea_kitakami");
+        expect(memory.focusedSelectors).toEqual(["#pokemon-search"]);
+        expect(memory.scrolledSections).toEqual(["paldea_kitakami"]);
+
+        const unavailable = createMemoryBrowserHost({
+          clipboardAvailable: false,
+        });
+
+        expect(
+          Option.isNone(yield* unavailable.host.copyShareUrl("/plan/sv"))
+        ).toBe(true);
+      })
   );
 });
