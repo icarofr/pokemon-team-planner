@@ -1,4 +1,4 @@
-import type { TeamMemberSpecValue } from "@poketeam/core/domain";
+import type { TeamMemberSpecValue } from "@poketeam/core/planner-client";
 
 import { FilterFacet } from "./message.js";
 import type { FilterFacetValue } from "./message.js";

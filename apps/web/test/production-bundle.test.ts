@@ -1,5 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
+import { listAllGames } from "@poketeam/core/games";
 import { Effect, FileSystem, Path } from "effect";
 
 const FORBIDDEN_PROD_PATTERNS = [
@@ -9,11 +10,13 @@ const FORBIDDEN_PROD_PATTERNS = [
   "devtoolsMcpRoute",
 ] as const;
 
+const MAX_PLANNER_ENTRY_BYTES = 180_000;
+
 const webRoot = new URL("..", import.meta.url).pathname;
 
-describe("Production bundle hygiene", () => {
+describe("Production bundle hygiene & per-game code splitting", () => {
   it.effect(
-    "built client and server bundles exist and contain zero dev-only devtools or MCP artifacts",
+    "built bundles exclude dev-only artifacts, split per-game dex chunks, and preload only the active game",
     () =>
       Effect.gen(function* testProdBundles() {
         const fs = yield* FileSystem.FileSystem;
@@ -26,6 +29,9 @@ describe("Production bundle hygiene", () => {
         expect(
           yield* fs.exists(path.join(clientDir, "plan/sv/index.html"))
         ).toBe(true);
+        expect(
+          yield* fs.exists(path.join(clientDir, "plan/rby/index.html"))
+        ).toBe(true);
         expect(yield* fs.exists(path.join(clientDir, "robots.txt"))).toBe(true);
         expect(yield* fs.exists(path.join(clientDir, "sitemap.xml"))).toBe(
           true
@@ -34,6 +40,7 @@ describe("Production bundle hygiene", () => {
         expect(yield* fs.exists(path.join(serverDir, "node-server.js"))).toBe(
           true
         );
+        expect(yield* fs.exists(path.join(serverDir, "img"))).toBe(false);
 
         const filesToAudit = [
           path.join(serverDir, "fetch.js"),
@@ -41,11 +48,49 @@ describe("Production bundle hygiene", () => {
         ];
 
         const assetNames = yield* fs.readDirectory(assetsDir);
+        let plannerEntrySize = 0;
 
         for (const name of assetNames) {
           if (name.endsWith(".js")) {
-            filesToAudit.push(path.join(assetsDir, name));
+            const fullPath = path.join(assetsDir, name);
+
+            filesToAudit.push(fullPath);
+
+            if (name.startsWith("planner-effect-ui-")) {
+              const info = yield* fs.stat(fullPath);
+
+              plannerEntrySize = Number(info.size);
+            }
           }
+        }
+
+        expect(plannerEntrySize).toBeGreaterThan(0);
+        expect(plannerEntrySize).toBeLessThan(MAX_PLANNER_ENTRY_BYTES);
+
+        const svHtml = yield* fs.readFileString(
+          path.join(clientDir, "plan/sv/index.html")
+        );
+
+        const rbyHtml = yield* fs.readFileString(
+          path.join(clientDir, "plan/rby/index.html")
+        );
+
+        expect(svHtml).toMatch(
+          /rel="modulepreload"[^>]+sv-[A-Za-z0-9_-]+\.js/u
+        );
+        expect(svHtml).not.toMatch(
+          /rel="modulepreload"[^>]+rby-[A-Za-z0-9_-]+\.js/u
+        );
+        expect(rbyHtml).toMatch(
+          /rel="modulepreload"[^>]+rby-[A-Za-z0-9_-]+\.js/u
+        );
+
+        for (const game of listAllGames()) {
+          const matchedChunk = assetNames.some(
+            (name) => name.startsWith(`${game.slug}-`) && name.endsWith(".js")
+          );
+
+          expect(matchedChunk).toBe(true);
         }
 
         for (const filePath of filesToAudit) {

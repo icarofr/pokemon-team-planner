@@ -1,4 +1,4 @@
-import type { PokemonTypeNameValue } from "@poketeam/core/domain";
+import type { PokemonTypeNameValue } from "@poketeam/core/planner-client";
 import type { Html } from "effect/ui/html";
 
 export const typeColorVar = (typeName: PokemonTypeNameValue): string =>

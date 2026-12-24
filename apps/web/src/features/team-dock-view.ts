@@ -1,7 +1,7 @@
 import type {
   GameSummaryValue,
   TeamMemberSpecValue,
-} from "@poketeam/core/domain";
+} from "@poketeam/core/planner-client";
 import type { Html } from "effect/ui/html";
 
 import { PlannerMessage } from "../client/planner/message.js";

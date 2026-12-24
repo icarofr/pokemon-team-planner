@@ -1,4 +1,7 @@
-import { getDexSectionsForGame, getGameSummary } from "@poketeam/core/domain";
+import {
+  getDexSectionsForGame,
+  getGameSummary,
+} from "@poketeam/core/planner-client";
 import type { Html } from "effect/ui/html";
 
 import { selectFilteredDex } from "../client/planner/derived.js";

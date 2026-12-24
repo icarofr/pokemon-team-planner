@@ -1,3 +1,4 @@
+import { extractGameDataSlice } from "@poketeam/core/domain";
 import { Predicate, Schema } from "effect";
 import type { Plugin } from "vite";
 
@@ -9,6 +10,8 @@ export const effectUiEntries = {
 const manifestFile = ".vite/manifest.json";
 
 const assetModule = "virtual:planner-effect-ui-assets";
+
+const dexModulePrefix = "virtual:poketeam-dex/";
 
 const Manifest = Schema.Record(
   Schema.String,
@@ -25,11 +28,28 @@ const decodeManifest = Schema.decodeUnknownSync(
   Schema.fromJsonString(Manifest)
 );
 
+const collectDexModules = (manifest: typeof Manifest.Type, base: string) => {
+  const entries: (readonly [string, string])[] = [];
+
+  for (const [key, entry] of Object.entries(manifest)) {
+    const normalized = key.startsWith("\0") ? key.slice(1) : key;
+
+    if (normalized.startsWith(dexModulePrefix)) {
+      const slug = normalized.slice(dexModulePrefix.length);
+
+      entries.push([slug, `${base}${entry.file}`]);
+    }
+  }
+
+  return Object.fromEntries(entries);
+};
+
 const manifestAssets = (
   manifest: typeof Manifest.Type,
   entry: string,
   base: string,
-  bundleFonts: readonly string[]
+  bundleFonts: readonly string[],
+  dexModules: Readonly<Record<string, string>>
 ) => {
   const input = manifest[entry];
 
@@ -71,6 +91,7 @@ const manifestAssets = (
   const assetUrl = (file: string) => `${base}${file}`;
 
   return {
+    dexModules,
     entryScript: assetUrl(input.file),
     fontPreloads: bundleFonts.map(assetUrl),
     modulePreloads: [...modulePreloads].map(assetUrl),
@@ -125,10 +146,18 @@ export const effectUiPlugin = (): Plugin => {
           .filter((file) => file.endsWith(".woff2"))
           .toSorted();
 
+        const dexModules = collectDexModules(manifest, base);
+
         builtAssets = Object.fromEntries(
           Object.entries(effectUiEntries).map(([name, path]) => [
             name,
-            manifestAssets(manifest, path, base, bundleFonts),
+            manifestAssets(
+              manifest,
+              path,
+              base,
+              bundleFonts,
+              name === "planner-effect-ui" ? dexModules : {}
+            ),
           ])
         );
 
@@ -137,6 +166,17 @@ export const effectUiPlugin = (): Plugin => {
       order: "post",
     },
     load(id) {
+      if (id.startsWith(`\0${dexModulePrefix}`)) {
+        const slug = id.slice(dexModulePrefix.length + 1);
+        const slice = extractGameDataSlice(slug);
+
+        if (slice === undefined) {
+          throw new Error(`Unknown Pokédex virtual slice: ${slug}`);
+        }
+
+        return `export default ${JSON.stringify(slice)};`;
+      }
+
       if (id !== `\0${assetModule}`) {
         return null;
       }
@@ -145,6 +185,7 @@ export const effectUiPlugin = (): Plugin => {
         Object.entries(effectUiEntries).map(([name, path]) => [
           name,
           {
+            dexModules: {},
             entryScript: `/${path}`,
             fontPreloads: [],
             modulePreloads: [],
@@ -162,7 +203,11 @@ export const effectUiPlugin = (): Plugin => {
     },
     name: "planner-effect-ui",
     resolveId(id) {
-      return id === assetModule ? `\0${id}` : undefined;
+      if (id === assetModule || id.startsWith(dexModulePrefix)) {
+        return `\0${id}`;
+      }
+
+      return null;
     },
     sharedDuringBuild: true,
   };

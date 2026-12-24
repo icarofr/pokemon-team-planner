@@ -1,5 +1,8 @@
-import { getGameSummary, getPokemonForGame } from "@poketeam/core/domain";
-import type { SavedTeamValue } from "@poketeam/core/domain";
+import {
+  getGameSummary,
+  getPokemonForGame,
+} from "@poketeam/core/planner-client";
+import type { SavedTeamValue } from "@poketeam/core/planner-client";
 import type { Html } from "effect/ui/html";
 
 import { PlannerMessage } from "../client/planner/message.js";

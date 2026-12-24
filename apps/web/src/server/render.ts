@@ -1,5 +1,5 @@
 import { DEFAULT_PUBLIC_ORIGIN } from "@poketeam/core/config";
-import { getGameSummary } from "@poketeam/core/games";
+import { getGameSummary } from "@poketeam/core/domain";
 import { Effect, Schema } from "effect";
 import { HtmlServer } from "effect/ui/html";
 import effectUiAssetManifest from "virtual:planner-effect-ui-assets";
@@ -42,6 +42,7 @@ interface DocumentShellInput {
   readonly canonicalPath: string;
   readonly description: string;
   readonly entryKey: "game-picker-effect-ui" | "planner-effect-ui";
+  readonly extraPreloads?: readonly string[];
   readonly fallbackEntryScript: string;
   readonly handoffId: string;
   readonly handoffJson: string;
@@ -53,6 +54,7 @@ interface DocumentShellInput {
 
 const buildDocumentHtml = (input: DocumentShellInput): string => {
   const entryAssets = effectUiAssetManifest[input.entryKey] ?? {
+    dexModules: {},
     entryScript: input.fallbackEntryScript,
     fontPreloads: [],
     modulePreloads: [],
@@ -72,7 +74,12 @@ const buildDocumentHtml = (input: DocumentShellInput): string => {
     .map((href) => `<link rel="stylesheet" href="${escapeHtmlAttr(href)}">`)
     .join("\n    ");
 
-  const preloadLinks = entryAssets.modulePreloads
+  const allPreloads = [
+    ...entryAssets.modulePreloads,
+    ...(input.extraPreloads ?? []),
+  ];
+
+  const preloadLinks = allPreloads
     .map((href) => `<link rel="modulepreload" href="${escapeHtmlAttr(href)}">`)
     .join("\n    ");
 
@@ -155,10 +162,14 @@ export const renderPlannerHtml = Effect.fn("web.renderPlannerHtml")(
 
     const canonicalPath = `/plan/${props.gameSlug}`;
 
+    const dexModule =
+      effectUiAssetManifest["planner-effect-ui"]?.dexModules[props.gameSlug];
+
     return buildDocumentHtml({
       canonicalPath,
       description,
       entryKey: "planner-effect-ui",
+      extraPreloads: dexModule === undefined ? [] : [dexModule],
       fallbackEntryScript: "/src/client/planner/entry.ts",
       handoffId: plannerHandoffId,
       handoffJson,

@@ -2,8 +2,8 @@ import {
   SavedTeam,
   SavedTeamNotFoundError,
   TeamVaultUnavailableError,
-} from "@poketeam/core/domain";
-import type { SavedTeamValue } from "@poketeam/core/domain";
+} from "@poketeam/core/planner-client";
+import type { SavedTeamValue } from "@poketeam/core/planner-client";
 import { TeamVault } from "@poketeam/core/ports";
 import type { SaveTeamInput } from "@poketeam/core/ports";
 import { DateTime, Effect, Layer, Random, Schema } from "effect";

@@ -1,5 +1,8 @@
-import { decodeTeamHash, getFixedTeraType } from "@poketeam/core/domain";
-import type { TeamMemberSpecValue } from "@poketeam/core/domain";
+import {
+  decodeTeamHash,
+  getFixedTeraType,
+} from "@poketeam/core/planner-client";
+import type { TeamMemberSpecValue } from "@poketeam/core/planner-client";
 import { Effect, Option, Stream } from "effect";
 import { Subscription } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";

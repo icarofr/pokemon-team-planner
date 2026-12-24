@@ -4,7 +4,7 @@ import {
   getGameSummary,
   getPokemonForGame,
   resolveNumericOrSlug,
-} from "./catalog.js";
+} from "./catalog-compiler.js";
 import { PokemonTypeName } from "./schema.js";
 import type {
   PokemonCardValue,

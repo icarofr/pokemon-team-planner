@@ -2,6 +2,7 @@ declare module "*.css";
 
 declare module "virtual:planner-effect-ui-assets" {
   export interface EffectUiEntryAssets {
+    readonly dexModules: Readonly<Record<string, string>>;
     readonly entryScript: string;
     readonly fontPreloads: readonly string[];
     readonly modulePreloads: readonly string[];
@@ -11,4 +12,12 @@ declare module "virtual:planner-effect-ui-assets" {
   const assets: Readonly<Record<string, EffectUiEntryAssets>>;
 
   export default assets;
+}
+
+declare module "virtual:poketeam-dex/*" {
+  import type { GameDataSliceValue } from "@poketeam/core/planner-client";
+
+  const slice: GameDataSliceValue;
+
+  export default slice;
 }

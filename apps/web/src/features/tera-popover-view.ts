@@ -1,8 +1,8 @@
-import { getTypeChartForGeneration } from "@poketeam/core/domain";
+import { getTypeChartForGeneration } from "@poketeam/core/planner-client";
 import type {
   GameSummaryValue,
   PokemonTypeNameValue,
-} from "@poketeam/core/domain";
+} from "@poketeam/core/planner-client";
 import type { Html } from "effect/ui/html";
 
 import { PlannerMessage } from "../client/planner/message.js";

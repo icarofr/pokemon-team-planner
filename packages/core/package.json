@@ -29,6 +29,11 @@
       "import": "./dist/domain.js",
       "default": "./dist/domain.js"
     },
+    "./planner-client": {
+      "types": "./src/planner-client.ts",
+      "import": "./dist/planner-client.js",
+      "default": "./dist/planner-client.js"
+    },
     "./games": {
       "types": "./src/games.ts",
       "import": "./dist/games.js",

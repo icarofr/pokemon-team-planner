@@ -1,10 +1,13 @@
-import { formatSpritePath, getPokemonForGame } from "@poketeam/core/domain";
+import {
+  formatSpritePath,
+  getPokemonForGame,
+} from "@poketeam/core/planner-client";
 import type {
   GameSummaryValue,
   PokemonCardValue,
   PokemonTypeNameValue,
   TeamMemberSpecValue,
-} from "@poketeam/core/domain";
+} from "@poketeam/core/planner-client";
 import type { Html } from "effect/ui/html";
 
 import { PlannerMessage } from "../client/planner/message.js";

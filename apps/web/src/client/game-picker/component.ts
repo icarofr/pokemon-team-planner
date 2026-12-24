@@ -1,5 +1,5 @@
-import type { GameSummaryValue } from "@poketeam/core/domain";
 import { listAllGames, normalizeGameQuery } from "@poketeam/core/games";
+import type { GameSummaryValue } from "@poketeam/core/planner-client";
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";

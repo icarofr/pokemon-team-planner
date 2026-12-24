@@ -2,7 +2,7 @@ import {
   encodeTeamHash,
   TeamMemberSpec,
   validateTeamForGame,
-} from "@poketeam/core/domain";
+} from "@poketeam/core/planner-client";
 import { TeamVault } from "@poketeam/core/ports";
 import { Effect, Schema } from "effect";
 import { Command } from "effect/ui";

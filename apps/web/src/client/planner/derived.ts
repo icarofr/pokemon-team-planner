@@ -1,10 +1,13 @@
-import { analyzeTeamForGame, filterDexSections } from "@poketeam/core/domain";
+import {
+  analyzeTeamForGame,
+  filterDexSections,
+} from "@poketeam/core/planner-client";
 import type {
   DexSectionValue,
   GameSummaryValue,
   TeamAnalysisValue,
   TeamMemberSpecValue,
-} from "@poketeam/core/domain";
+} from "@poketeam/core/planner-client";
 
 import { buildTeamFilters, compactMembersFromSlots } from "./model.js";
 import type { PlannerFiltersValue, PlannerModelValue } from "./model.js";

@@ -6,8 +6,8 @@ import {
   PokemonTypeName,
   SavedTeam,
   TeamMemberSpec,
-} from "@poketeam/core/domain";
-import type { TeamFiltersValue } from "@poketeam/core/domain";
+} from "@poketeam/core/planner-client";
+import type { TeamFiltersValue } from "@poketeam/core/planner-client";
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 

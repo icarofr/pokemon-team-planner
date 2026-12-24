@@ -1,4 +1,4 @@
-import { getDexSectionsForGame, getGameSummary } from "./catalog.js";
+import { getDexSectionsForGame, getGameSummary } from "./catalog-compiler.js";
 import { filterDexSections } from "./filter.js";
 import type {
   PokemonCardValue,

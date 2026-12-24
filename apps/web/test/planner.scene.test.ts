@@ -1,4 +1,5 @@
 import { describe, it } from "@effect/vitest";
+import "@poketeam/core/domain";
 import { Effect } from "effect";
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
 import { Locator } from "effect/ui/testing";

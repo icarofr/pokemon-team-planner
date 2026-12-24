@@ -4,7 +4,7 @@ import {
   getGameSummary,
   getPokemonMapForGame,
   listAllGames,
-} from "./catalog.js";
+} from "./catalog-compiler.js";
 import {
   InvalidTeamError,
   UnknownGameError,

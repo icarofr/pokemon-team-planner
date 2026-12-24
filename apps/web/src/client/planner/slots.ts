@@ -2,11 +2,11 @@ import {
   encodeTeamHash,
   getFixedTeraType,
   getPokemonForGame,
-} from "@poketeam/core/domain";
+} from "@poketeam/core/planner-client";
 import type {
   PokemonTypeNameValue,
   TeamMemberSpecValue,
-} from "@poketeam/core/domain";
+} from "@poketeam/core/planner-client";
 
 import { compactMembersFromSlots, DragSource } from "./model.js";
 import type { PlannerModelValue } from "./model.js";

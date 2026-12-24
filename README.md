@@ -1,22 +1,23 @@
-**This is a slopfork of [richi3f/pokemon-team-planner](https://github.com/richi3f/pokemon-team-planner), done to fix some annoyances I had with the OG and was done in one prompt. No care was given to this repo whatsoever.**
-
 # Pokémon Team Planner — Rat Stack Edition
 
-A complete greenfield rebuild of the mainline Pokémon Team Planner built on **Rat Stack** (`https://ratstack.sh`): Effect 4, XState 6 (`@xstate/effect`), Effect UI (`effect/ui`, `effect/ui/html`, `effect/ui/kit`), Tailwind v4, removable cartridges, self-hosted Node 24 production server, and strict type/lint fences.
+A greenfield rebuild of [richi3f/pokemon-team-planner](https://github.com/richi3f/pokemon-team-planner) built on **Rat Stack** (`https://ratstack.sh`): Effect 4, XState 6 (`@xstate/effect`), Effect UI (`effect/ui`, `effect/ui/html`, `effect/ui/kit`), Tailwind v4, removable cartridges, and strict type/lint fences.
 
-## Architecture
+Live at [pokeplanner.icaro.fr](https://pokeplanner.icaro.fr).
 
-See [GLOSSARY.md](./GLOSSARY.md), [ADR-0001](./docs/adr/ADR-0001-cartridge-storage-and-surface-seams.md), and [ADR-0002](./docs/adr/ADR-0002-self-hosted-homelab-and-cut-cloud-infra.md) for the domain vocabulary, storage/surface boundaries, and self-hosted homelab rationale.
+## What this rebuild brings
 
-- **One contract, every surface (`@poketeam/capability` + `@poketeam/core`)**: Define contracts once with Effect `Schema`, bind handlers with `implement`, and project onto Browser RPC, WebMCP, REST + OpenAPI 3.1, CLI subcommands, MCP stdio, and sandboxed Code Mode. The public unauthenticated web surface projects `publicWebCapabilities` (read-only & stateless planning), while CLI, MCP, and Code Mode project the full capability set.
+- **Fast prerendered MPA + per-game code splitting**: Server-renders and prerenders `/`, `/docs`, and all 22 `/plan/<game>` routes with native browser history and scroll restoration. Each `/plan/<game>` page preloads only that game's Pokédex slice chunk rather than shipping all 22 games upfront.
+- **Tactile team planning**: Drag-and-drop from the Pokédex to specific party slots, drag-to-reorder slots, drag-to-trash removal, keyboard/touch parity, undo toasts, Terastallize/Gigantamax/shiny/gender controls, and instant defensive matchup, STAB coverage, and HM tracking matrices.
+- **Private device-local Team Vault + stateless URL sharing**: Visitors save and reload named teams privately in their own browser (`@poketeam/team-vault/browser`) without accounts or shared server state, and share any squad via stateless `#game+...` URL hashes.
+- **One contract, every surface (`@poketeam/capability` + `@poketeam/core`)**: Define contracts once with Effect `Schema`, bind handlers with `implement`, and project them onto Browser RPC, WebMCP (`navigator.modelContext`), REST + OpenAPI 3.1, CLI subcommands, MCP stdio, and sandboxed Code Mode.
 - **Removable cartridges**:
-  - `@poketeam/team-vault`: Multi-adapter saved teams behind `TeamVault` — private browser storage (`@poketeam/team-vault/browser`) for public web visitors, durable SQLite (`@poketeam/team-vault/sqlite` via `node:sqlite`) for CLI/homelab operators, and an in-memory adapter for tests. Detach via `@poketeam/core/team-vault-off`.
-  - `@poketeam/events`: Capture-first redacted request & planner analytics behind `EventSink`, controlled via `EVENTS_ENABLED`. Detach via `@poketeam/core/events-off`.
+  - `@poketeam/team-vault`: Multi-adapter saved teams behind `TeamVault` — private browser storage (`@poketeam/team-vault/browser`) for web visitors, durable SQLite (`@poketeam/team-vault/sqlite` via `node:sqlite`) for CLI/operator workflows, and in-memory for tests. Detach via `@poketeam/core/team-vault-off`.
+  - `@poketeam/events`: Capture-first redacted request and planner analytics behind `EventSink`, gated by `EVENTS_ENABLED`. Detach via `@poketeam/core/events-off`.
   - `@poketeam/flags`: Typed feature flags with expiry verification (`removeAfter` lint fence) and `POKETEAM_FLAGS_OVERRIDES` / memory adapters. Detach via `@poketeam/core/flags-off`.
-  - `@poketeam/devtools`: Development-only capability call recorder and `rat_*` inspection tools, excluded from production bundles (verified by `production-bundle.test.ts`).
-- **Effect UI Web App (`@poketeam/web`)**: Server-rendered, prerendered (`website-build.ts` emits client assets, `dist/server/fetch.js`, `dist/server/node-server.js`, HTML for `/`, `/docs`, and all 22 `/plan/<game>` routes, plus `404.html`, `robots.txt`, and `sitemap.xml`), and hydrated Effect UI with drag-and-drop party slots, live Defense & STAB Offense & HM coverage analysis, URL share sync, WebMCP registration, `/healthz` healthchecks, and private device-local Team Vault persistence.
-- **CLI & Agent Surfaces (`@poketeam/cli`)**: Subcommands for every capability backed by SQLite (`TEAM_VAULT_DB_PATH`) or in-memory vault, plus `serve`, `openapi`, `mcp`, `mcp --code-mode`, and `catalog`.
-- **Self-Hosted Production Runtime (`apps/web/src/server/node-server.ts`)**: Lean Effect-native Node 24 HTTP server configured via `PlannerConfig` (`HOST`, `PORT`, `PUBLIC_ORIGIN`), built for rootless Podman / distroless Node 24 containers behind Caddy (`https://pokeplanner.icaro.fr`) with `GET`/`HEAD /healthz`.
+  - `@poketeam/devtools`: Development-only capability call recorder and `rat_*` inspection tools, verified absent from production bundles.
+- **Self-hosted distroless Node 24 runtime**: Ships a minimal multi-stage [Dockerfile](./Dockerfile) running `apps/web/dist/server/node-server.js` on `gcr.io/distroless/nodejs24-debian13:nonroot` with `GET`/`HEAD /healthz`, immutable `/assets/*` caching, and typed `PlannerConfig` (`HOST`, `PORT`, `PUBLIC_ORIGIN`).
+
+See [GLOSSARY.md](./GLOSSARY.md), [ADR-0001](./docs/adr/ADR-0001-cartridge-storage-and-surface-seams.md), and [ADR-0002](./docs/adr/ADR-0002-self-hosted-homelab-and-cut-cloud-infra.md) for the domain vocabulary, storage/surface boundaries, and self-hosted architecture decisions.
 
 ## Quick start
 

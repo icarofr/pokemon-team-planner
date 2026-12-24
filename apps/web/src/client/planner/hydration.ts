@@ -4,6 +4,7 @@ import { HtmlHydrate } from "effect/ui/html";
 import { detectWebMcpContext, registerPlannerWebMcp } from "../web-mcp.js";
 import { plannerCommandsLayer } from "./command.js";
 import { PlannerApp } from "./component.js";
+import { loadGameDex } from "./dex-loader.js";
 import { DexRevealStream, PlannerHashStream } from "./location.js";
 import { PlannerMessage } from "./message.js";
 import { PlannerHandoff, plannerHandoffId, plannerRootId } from "./model.js";
@@ -83,6 +84,8 @@ export const hydratePlanner = Effect.fn("hydratePlanner")(
     }
 
     const { props, state } = yield* decodeHandoff(payload.textContent ?? "");
+
+    yield* loadGameDex(props.gameSlug);
 
     const hashes = Stream.merge(
       Stream.fromEventListener(browser, "hashchange"),

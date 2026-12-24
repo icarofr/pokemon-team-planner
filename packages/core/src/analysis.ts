@@ -4,8 +4,8 @@ import {
   getGameSummary,
   getPokemonMapForGame,
   getTypeChartForGeneration,
-} from "./catalog.js";
-import type { GenerationTypeChart } from "./catalog.js";
+} from "./catalog-compiler.js";
+import type { GenerationTypeChart } from "./catalog-compiler.js";
 import type {
   HmCoverageEntryValue,
   PokemonCardValue,

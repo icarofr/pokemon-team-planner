@@ -1,4 +1,4 @@
-import { TeamFilters } from "@poketeam/core/domain";
+import { TeamFilters } from "@poketeam/core/planner-client";
 import { Effect, Schema } from "effect";
 import { Command } from "effect/ui";
 

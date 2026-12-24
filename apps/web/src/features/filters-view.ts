@@ -4,12 +4,12 @@ import {
   formatHmLabel,
   getTypeChartForGeneration,
   POKEMON_COLORS,
-} from "@poketeam/core/domain";
+} from "@poketeam/core/planner-client";
 import type {
   EvolutionStageValue,
   GameSummaryValue,
   PokemonTagFilterValue,
-} from "@poketeam/core/domain";
+} from "@poketeam/core/planner-client";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 

@@ -3,8 +3,10 @@ export { analyzeTeamForGame, computeTypeProfile } from "./analysis.js";
 export type { MemberTypeProfile } from "./analysis.js";
 
 export {
+  extractGameDataSlice,
   formatHmLabel,
   formatSpritePath,
+  GameDataSlice,
   getDexSectionsForGame,
   getFixedTeraType,
   getGameSummary,
@@ -13,11 +15,16 @@ export {
   getPokemonMapForGame,
   getTypeChartForGeneration,
   listAllGames,
+  registerGameDataSlice,
   resolveNumericOrSlug,
   UNKNOWN_SPRITE_PATH,
 } from "./catalog.js";
 
-export type { GenerationTypeChart, TypeChartEntry } from "./catalog.js";
+export type {
+  GameDataSliceValue,
+  GenerationTypeChart,
+  TypeChartEntry,
+} from "./catalog.js";
 
 export {
   filterDexSections,
