@@ -1,0 +1,12 @@
+.git
+.github
+.turbo
+node_modules
+**/node_modules
+**/dist
+scratch
+docs
+*.log
+.env
+.env.*
+!.env.schema

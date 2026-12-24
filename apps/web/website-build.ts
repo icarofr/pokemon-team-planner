@@ -219,6 +219,7 @@ export const websiteBuildPlugin = (): Plugin => {
         client: { build: { outDir: clientOutDir } },
         ssr: {
           build: {
+            copyPublicDir: false,
             outDir: ssrOutDir,
             rolldownOptions: {
               external: [/^node:/u],
