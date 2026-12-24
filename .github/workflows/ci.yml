@@ -27,7 +27,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Run Rat Stack verification gate
-        run: pnpm turbo run check test build --summarize
+        run: pnpm turbo run check test build --concurrency=2 --summarize
       - name: Smoke-test production Node server
         run: |
           PORT=4185 HOST=127.0.0.1 node apps/web/dist/server/node-server.js &
